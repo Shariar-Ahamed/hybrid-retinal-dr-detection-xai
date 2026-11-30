@@ -81,3 +81,6 @@ venv.bak/
 # Raw APTOS 2019 Dataset & Archives (Do not commit large raw image folders)
 data/aptos2019/
 *.zip
+
+# Temporary generated files
+temp_*

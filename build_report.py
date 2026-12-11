@@ -162,7 +162,7 @@ def create_document():
         ("Competition", "AI Builders Congress 2026"),
         ("Track / Domain", "HealthSphere AI"),
         ("Challenge", "PredictRx (Clinical Triage)"),
-        ("Deployment", "Hugging Face (ZeroGPU)"),
+        ("Deployment", "Streamlit Community Cloud"),
     ]
     for idx, (label, val) in enumerate(meta_data):
         c = meta_tbl.cell(0, idx)
@@ -388,8 +388,8 @@ def create_document():
         run.font.color.rgb = RGBColor(255, 255, 255)
 
     tech_data = [
-        ("User Interface (Cloud)", "Gradio 6.32.0 (ZeroGPU)", "Production public screening dashboard on Hugging Face Spaces; responsive dark-graphite clinical layout."),
-        ("User Interface (Desktop)", "Streamlit 1.32+", "Standalone desktop clinical workstation for local hospital deployments and offline kiosks."),
+        ("User Interface (Cloud)", "Streamlit 1.32+ (Custom Clinical UI)", "Production public screening workstation hosted on Streamlit Community Cloud; custom dark-graphite UI via style.css & config.toml."),
+        ("Optional Gradio Entrypoint", "Gradio 6.32.0 (app.py)", "Alternative Gradio interface retained for local multi-framework testing."),
         ("Deep Learning Core", "PyTorch 2.x & Torchvision", "Implements HybridDRPredictor with CBAM Dual Attention and penultimate 256-D feature extraction."),
         ("Computer Vision & Normalization", "OpenCV & PIL", "Laplacian focus variance quality checks, color chrominance ratios, and Ben Graham illumination subtraction."),
         ("Vector Store & Indexing", "NumPy Exact Cosine & FAISS", "L2-normalized 256-D cosine nearest-neighbor search across verified reference fundus prototypes."),
@@ -469,8 +469,8 @@ def create_document():
         run.font.color.rgb = RGBColor(255, 255, 255)
 
     a_rows = [
-        ("Live Demonstration (Hugging Face Spaces)", "https://huggingface.co/spaces/shariar-ahamed/retinal-dr-rag-xai"),
-        ("Source Code & Tests (GitLab Repository)", "https://gitlab.com/Shariar-Ahamed/hybrid-retinal-dr-detection-xai"),
+        ("Live Demonstration (Streamlit Cloud)", "https://hybrid-retinal-dr-detection-xai.streamlit.app/"),
+        ("Source Code & Tests (GitHub Repository)", "https://github.com/Shariar-Ahamed/hybrid-retinal-dr-detection-xai"),
         ("Evaluation Dataset (Kaggle APTOS 2019)", "https://www.kaggle.com/competitions/aptos2019-blindness-detection"),
     ]
     for row_idx, (r_name, r_url) in enumerate(a_rows, start=1):
@@ -508,7 +508,7 @@ def create_document():
         run.font.color.rgb = RGBColor(255, 255, 255)
 
     team_data = [
-        ("MD Shahriar Ahmmed", "Team Lead & Backend / RAG Engineer", "Project architecture orchestration, Dual Vector DB RAG engine, Knowledge Graph integration, and cloud ZeroGPU deployment."),
+        ("MD Shahriar Ahmmed", "Team Lead & Backend / RAG Engineer", "Project architecture orchestration, Dual Vector DB RAG engine, Knowledge Graph integration, and Streamlit Cloud deployment."),
         ("MD Fuadur Rahman", "AI / ML Engineer", "Hybrid CNN-CBAM model architecture, PyTorch deep learning training pipeline, and APTOS 2019 benchmark optimization."),
         ("MD Tuhin Ahammed", "ML Engineer & Clinical Presenter", "Retinal fundus preprocessing (Ben Graham), evaluation metrics validation (QWK), documentation, and clinical presentation."),
     ]

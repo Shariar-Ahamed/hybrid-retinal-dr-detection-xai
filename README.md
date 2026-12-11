@@ -1,23 +1,16 @@
----
-title: RetinaRAG Diabetic Retinopathy XAI
-emoji: 👁️
-colorFrom: gray
-colorTo: blue
-sdk: gradio
-sdk_version: 6.32.0
-python_version: '3.12'
-app_file: app.py
-pinned: false
-license: mit
-short_description: Hybrid CNN-CBAM & Dual Vector DB RAG for Retinal DR AI
----
-
 <h1 align="center">👁️ Hybrid Explainable AI Framework for Automated Diabetic Retinopathy Detection and Severity Assessment from Retinal Fundus Images</h1>
 
 <p align="center">
+  <a href="https://hybrid-retinal-dr-detection-xai.streamlit.app/" target="_blank">
+    <img src="https://img.shields.io/badge/🚀_Live_App-Streamlit_Cloud-FF4B4B?style=for-the-badge&logo=streamlit&logoColor=white" alt="Live Streamlit App">
+  </a>
   <img src="https://img.shields.io/badge/Competition-AI%20Builders%20Congress-0ea5e9?style=for-the-badge">
   <img src="https://img.shields.io/badge/Domain-HealthSphere%20AI-22c55e?style=for-the-badge">
   <img src="https://img.shields.io/badge/Challenge-PredictRx-a855f7?style=for-the-badge">
+</p>
+
+<p align="center">
+  <strong>🔗 Live Clinical Workstation:</strong> <a href="https://hybrid-retinal-dr-detection-xai.streamlit.app/" target="_blank">https://hybrid-retinal-dr-detection-xai.streamlit.app/</a>
 </p>
 
 <p align="center">

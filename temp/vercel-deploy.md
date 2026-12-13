@@ -5,3 +5,6 @@
 ### ১. কেন সরাসরি মডেলসহ Vercel-এ দেওয়া যায় না, এবং Hugging Face + Vercel কেন সেরা কম্বিনেশন?
 
 - **Vercel-এর সীমাবদ্ধতা:** Vercel-এর ফ্রি সার্ভারলেস ফাংশনে সর্বোচ্চ **২৫০ MB** সাইজ লিমিট এবং **১০ সেকেন্ড** টাইমআউট থাকে। অথচ আপনার `PyTorch + Torchvision + OpenCV + FAISS + ৩টি .pth মডেল` মিলিয়েই **১ GB+** হয়ে যায়—তাই ভারী PyTorch মডেল সরাসরি Vercel-এ চলবে না।
+- **সমাধান (Split Architecture):**
+  1. **Backend + Models → Hugging Face Spaces (`FastAPI` + Docker):**  
+     এখানে আপনার PyTorch মডেল, ৩টি `.pth` ওয়েট, Ben Graham প্রিপ্রসেসিং, Dual Vector DB RAG, Knowledge Graph এবং PDF জেনারেটর থাকবে। ফ্রি CPU Space-এ আপনি **১৬ GB RAM + ২ vCPU** পাবেন (অথবা ZeroGPU ব্যবহার করতে পারবেন), এবং পুরো ব্যাকএন্ড **REST API** (`/predict`, `/rag-qa`, `/report-pdf`) হিসেবে ইচ্ছামতো কাস্টমাইজ করতে পারবেন।

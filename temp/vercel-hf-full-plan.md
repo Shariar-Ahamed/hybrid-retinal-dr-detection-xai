@@ -113,3 +113,14 @@ hybrid-retinal-dr-detection-xai/
    - Command: `uvicorn api_server:app --host 0.0.0.0 --port 7860`
 
 ---
+
+### Phase 2: Hugging Face Docker Space Deployment
+
+> **Crucial Platform Constraint:** The previous HF Space (`ZeroGPU`) only supports Gradio SDK and cannot downgrade hardware without PRO. For Docker + FastAPI, create a **new Free `CPU Basic` Space** (`sdk: docker`, `app_port: 7860`), which includes **16 GB RAM + 2 vCPU** for free.
+
+1. Create a new Space on Hugging Face (e.g., `shariar-ahamed/retinarag-api`) choosing **Docker** SDK (`Blank` template).
+2. Add a Space-specific `README.md` (with `sdk: docker` and `app_port: 7860`) and push backend code + Git LFS `.pth` models to that HF Space remote.
+3. Verify build logs complete cleanly and test live Swagger UI at:  
+   `https://<username>-retinarag-api.hf.space/docs`
+
+---

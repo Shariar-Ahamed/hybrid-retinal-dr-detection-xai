@@ -148,3 +148,9 @@ Built with **Next.js (App Router) + TypeScript + Tailwind CSS + Lucide Icons**, 
 3. Deploy and verify end-to-end communication (CORS, image upload, PDF stream download).
 
 ---
+
+### Phase 5: End-to-End Verification & Resubmission Sync
+
+1. Run local Python test suite (`python -m unittest discover -s tests -v` → 11/11 passing) and Next.js production build check (`npm run build`).
+2. Test live Vercel app across all cases: valid fundus across all 3 backbones, OOD blur/non-retinal block, Tab 2 RAG Q&A, optional Gemini API key flow, and Zero-PHI PDF download.
+3. Update `README.md` and `docs/` with the live **Vercel URL** + **Hugging Face FastAPI URL** for final competition resubmission.

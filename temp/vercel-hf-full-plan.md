@@ -46,3 +46,39 @@ Heavy ML libraries (`PyTorch`, `Torchvision`, `OpenCV`, `FAISS`) plus the 3 trai
 ```
 
 ---
+
+## 2. Target Monorepo Directory Structure
+
+```text
+hybrid-retinal-dr-detection-xai/
+├── api_server.py              # [NEW] FastAPI entrypoint with CORS, health, screen, qa, report-pdf
+├── Dockerfile                 # [NEW] HF Spaces Docker container (Python 3.12-slim, UID 1000, Port 7860)
+├── requirements-api.txt       # [NEW] Slim backend dependencies (fastapi, uvicorn, python-multipart, torch, etc.)
+├── src/                       # [EXISTING] Model & preprocessing core
+├── app/                       # [EXISTING] RAG engine, knowledge graph, PDF generator, Streamlit backup UI
+├── models/                    # [EXISTING] Git LFS trained checkpoints (.pth)
+├── frontend/                  # [NEW] Next.js + Tailwind CSS application for Vercel
+│   ├── public/
+│   │   └── samples/           # [NEW] 1-click sample fundus images (No DR, Moderate, Severe, OOD test)
+│   ├── src/
+│   │   ├── app/
+│   │   │   ├── layout.tsx
+│   │   │   ├── page.tsx       # Main Clinical Workstation
+│   │   │   └── globals.css
+│   │   ├── components/
+│   │   │   ├── HeaderKPIs.tsx
+│   │   │   ├── FundusCompareSlider.tsx
+│   │   │   ├── ScreeningForm.tsx
+│   │   │   ├── ResultsDashboard.tsx
+│   │   │   ├── RiskSimulator.tsx
+│   │   │   ├── VectorExplorerTab.tsx
+│   │   │   └── BenchmarksTab.tsx
+│   │   └── lib/
+│   │       ├── api.ts         # Typed REST client calling NEXT_PUBLIC_API_BASE_URL
+│   │       └── types.ts
+│   ├── package.json
+│   └── next.config.ts
+└── docs/                      # Architecture, API specs, testing & compliance docs
+```
+
+---

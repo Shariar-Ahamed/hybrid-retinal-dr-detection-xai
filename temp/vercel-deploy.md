@@ -19,3 +19,8 @@
 [ User Browser ]
        │
        ▼
+[ Vercel Frontend (Next.js / React + Tailwind) ]  <-- ১০০% কাস্টম UI
+       │  (REST API / JSON + Image Upload via fetch)
+       ▼
+[ Hugging Face Space (FastAPI + Docker Backend) ]  <-- ১৬ GB RAM / GPU + ১০০% কাস্টম Backend
+       │

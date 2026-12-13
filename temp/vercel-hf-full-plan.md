@@ -124,3 +124,16 @@ hybrid-retinal-dr-detection-xai/
    `https://<username>-retinarag-api.hf.space/docs`
 
 ---
+
+### Phase 3: Custom React / Next.js Frontend (`frontend/`)
+
+Built with **Next.js (App Router) + TypeScript + Tailwind CSS + Lucide Icons**, keeping the **Dark Graphite Clinical Workstation** aesthetic (`#141517` background, `#181a1e` cards, `#23262d` borders, `#4f75ff` / `#38bdf8` clinical accents, semantic ICDR colors):
+
+1. **Silent Engine Pre-Warmer:** Calls `GET /health` immediately on mount; shows live pill `⏳ Waking ML Engine (~20s)` during HF cold-start and flips to `● Engine Online (FAISS)` once ready.
+2. **1-Click Sample Fundus Gallery:** 4 clickable preset scans (`No DR`, `Moderate NPDR`, `Severe NPDR`, `Invalid / Blur OOD Test`) under the drag-and-drop uploader so judges can test immediately without local medical images.
+3. **Original vs. Ben Graham Split-Compare Lens:** Interactive horizontal slider over the scan allowing clinicians to compare raw fundus vs. Gaussian-normalized microvascular features + zoom toggle.
+4. **Live "What-If" Systemic Risk Simulator:** Interactive `HbA1c`, `Diabetes Duration`, and `Systolic BP` sliders that recalculate risk score (`0–99`) and PredictRx alerts instantly on the client after screening.
+5. **Dual Vector DB Evidence & RAG Mode Switching:** Displays matched `APTOS-REF-*` case cards, guideline chunk bars (`[ICDR-G*]`, `[PREDICTRX-MED-*]`), 5-stage probability bars, HITL Escalation banner (`<70%` or `Grade >= 3`), Interactive Knowledge Graph, Zero-PHI session log (browser memory only), and 1-click PDF export (`/api/report-pdf`).
+6. **Vector Explorer Q&A (Tab 2) & Empirical Benchmarks (Tab 3):** Interactive clinical Q&A console + APTOS 2019 comparison table (`QWK 0.8766 / 0.8727 / 0.8588`).
+
+---

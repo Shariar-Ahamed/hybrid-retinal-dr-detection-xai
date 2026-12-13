@@ -137,3 +137,14 @@ Built with **Next.js (App Router) + TypeScript + Tailwind CSS + Lucide Icons**, 
 6. **Vector Explorer Q&A (Tab 2) & Empirical Benchmarks (Tab 3):** Interactive clinical Q&A console + APTOS 2019 comparison table (`QWK 0.8766 / 0.8727 / 0.8588`).
 
 ---
+
+### Phase 4: Vercel Deployment & Integration
+
+1. Commit and push `api_server.py`, `Dockerfile`, `requirements-api.txt`, and `frontend/` to `Shariar-Ahamed/hybrid-retinal-dr-detection-xai` (`main`).
+2. Import repository into **Vercel Dashboard**:
+   - **Framework Preset:** `Next.js`
+   - **Root Directory:** `frontend`
+   - **Environment Variable:** `NEXT_PUBLIC_API_BASE_URL` = `https://<your-hf-space>.hf.space`
+3. Deploy and verify end-to-end communication (CORS, image upload, PDF stream download).
+
+---

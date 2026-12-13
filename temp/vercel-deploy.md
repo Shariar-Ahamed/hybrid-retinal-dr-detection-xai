@@ -8,3 +8,7 @@
 - **সমাধান (Split Architecture):**
   1. **Backend + Models → Hugging Face Spaces (`FastAPI` + Docker):**  
      এখানে আপনার PyTorch মডেল, ৩টি `.pth` ওয়েট, Ben Graham প্রিপ্রসেসিং, Dual Vector DB RAG, Knowledge Graph এবং PDF জেনারেটর থাকবে। ফ্রি CPU Space-এ আপনি **১৬ GB RAM + ২ vCPU** পাবেন (অথবা ZeroGPU ব্যবহার করতে পারবেন), এবং পুরো ব্যাকএন্ড **REST API** (`/predict`, `/rag-qa`, `/report-pdf`) হিসেবে ইচ্ছামতো কাস্টমাইজ করতে পারবেন।
+  2. **Frontend (UI) → Vercel (`Next.js` / `React` + Tailwind CSS):**  
+     Vercel-এ থাকবে সম্পূর্ণ কাস্টম ওয়েব অ্যাপ। Streamlit বা Gradio-র কোনো ডিজাইন লিমিট থাকবে না—হাসপাতালের ড্যাশবোর্ডের মতো এনিমেশন, ড্র্যাগ-অ্যান্ড-ড্রপ আপলোডার, ইন্টারেক্টিভ চার্ট, Knowledge Graph, স্টেপ-বাই-স্টেপ উইজার্ড সবকিছু **১০০% ইচ্ছামতো কাস্টমাইজ** করতে পারবেন।
+
+---

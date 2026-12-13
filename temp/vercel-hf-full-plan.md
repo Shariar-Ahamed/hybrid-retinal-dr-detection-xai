@@ -23,3 +23,26 @@ Heavy ML libraries (`PyTorch`, `Torchvision`, `OpenCV`, `FAISS`) plus the 3 trai
    - Communicates via JSON / `multipart/form-data` REST calls (`NEXT_PUBLIC_API_BASE_URL`).
    - Preserves `app/app.py` (Streamlit Cloud) untouched as an independent live backup.
 
+```text
+[ User Browser (Clinician / Evaluator) ]
+        │
+        ▼
+[ Vercel Frontend: frontend/ (Next.js + React + Tailwind CSS) ]
+   ├── Silent /health Engine Pre-Warmer (Handles Cold Start)
+   ├── Drag & Drop + 1-Click Sample Fundus Gallery
+   ├── Before / After Split Slider (Original vs Ben Graham)
+   ├── Live "What-If" Systemic Risk Simulator (HbA1c, BP, Years)
+   ├── Interactive Knowledge Graph + Tab 2 RAG Q&A + Benchmarks
+   └── Zero-PHI Browser Session Log & PDF Stream Downloader
+        │
+        │  REST API (fetch / FormData / CORS Enabled)
+        ▼
+[ Hugging Face Docker Space: api_server.py (FastAPI + Port 7860, 16 GB RAM) ]
+   ├── Pre-Inference OOD & Laplacian Blur Gate
+   ├── Hybrid CNN-CBAM Inference (256-D Embedding + 5 ICDR Logits)
+   ├── Dual Vector DB RAG (Visual Cases + ICDR/ADA/PredictRx Guidelines)
+   ├── Systemic Risk Engine & HITL Escalation Safeguards
+   └── In-Memory ReportLab PDF Compiler (Zero-PHI)
+```
+
+---

@@ -24,3 +24,5 @@
        ▼
 [ Hugging Face Space (FastAPI + Docker Backend) ]  <-- ১৬ GB RAM / GPU + ১০০% কাস্টম Backend
        │
+       ├── Hybrid CNN-CBAM (.pth models)
+       ├── OOD & Focus Safeguard Gate

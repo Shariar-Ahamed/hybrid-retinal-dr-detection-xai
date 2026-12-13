@@ -26,3 +26,8 @@
        │
        ├── Hybrid CNN-CBAM (.pth models)
        ├── OOD & Focus Safeguard Gate
+       ├── Visual + Clinical Guideline Vector DB RAG
+       └── PredictRx Risk & ReportLab PDF Generator
+```
+
+---

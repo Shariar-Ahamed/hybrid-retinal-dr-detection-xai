@@ -103,3 +103,13 @@ hybrid-retinal-dr-detection-xai/
      - Standalone Vector DB clinician Q&A + Knowledge Graph SVG for Tab 2.
    - `POST /api/report-pdf` (`multipart/form-data`)
      - Compiles `generate_pdf_report()` purely in RAM (`io.BytesIO`) and streams `StreamingResponse(..., media_type="application/pdf")`.
+2. **CORS & Memory Management:**
+   - Enable `CORSMiddleware` allowing `http://localhost:3000` and `https://*.vercel.app` (configurable via `ALLOWED_ORIGINS` env var).
+   - Preload `efficientnet_b0` (~18.5 MB) at FastAPI startup for immediate first-inference speed; lazy-load and cache `densenet121` (~30 MB) and `resnet50` (~98.6 MB) in memory (easily fits within HF Docker Space's 16 GB RAM).
+3. **Docker Configuration (`Dockerfile`):**
+   - Base: `python:3.12-slim`
+   - System deps: `libgl1`, `libglib2.0-0` (for headless OpenCV)
+   - Non-root user UID `1000` (`useradd -m -u 1000 user`) per Hugging Face Docker Space specification.
+   - Command: `uvicorn api_server:app --host 0.0.0.0 --port 7860`
+
+---

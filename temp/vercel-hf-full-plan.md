@@ -82,3 +82,24 @@ hybrid-retinal-dr-detection-xai/
 ```
 
 ---
+
+## 3. Phase-by-Phase Execution Plan
+
+### Phase 1: FastAPI Backend & Docker Setup (`api_server.py`, `Dockerfile`, `requirements-api.txt`)
+
+1. **REST API Endpoints (`api_server.py`):**
+   - `GET /health`
+     - Returns `status: "ok"`, preloaded/cached backbones, vector DB backend (`FAISS IndexFlatIP` vs `NumPy`), and active safeguard thresholds.
+   - `POST /api/screen` (`multipart/form-data`)
+     - **Inputs:** `image`, `backbone` (`efficientnet_b0 | densenet121 | resnet50`), `use_ben_graham`, `rag_mode`, `top_k`, `hba1c`, `diabetes_years`, `systolic_bp`, `symptoms`, `gemini_api_key`.
+     - **Processing:**
+       1. Run `validate_retinal_fundus()` OOD & blur check (`422` structured error payload if rejected).
+       2. Generate Ben Graham normalized preview (`base64 PNG`) + return alongside inference so the React frontend renders an interactive Before/After split slider.
+       3. Run `HybridDRPredictor.forward_with_embedding()`.
+       4. Query `RetinalVisualVectorDB` + `ClinicalGuidelineRAGEngine`, adapting emphasis dynamically based on `rag_mode` (`dual | guidelines | visual`).
+       5. Compute `compute_systemic_risk_profile()`, `evaluate_clinical_safeguards()`, and `render_knowledge_graph_svg()`.
+     - **Output:** Typed JSON response matching [`docs/API_SPEC.md`](../docs/API_SPEC.md).
+   - `POST /api/qa` (`application/json`)
+     - Standalone Vector DB clinician Q&A + Knowledge Graph SVG for Tab 2.
+   - `POST /api/report-pdf` (`multipart/form-data`)
+     - Compiles `generate_pdf_report()` purely in RAM (`io.BytesIO`) and streams `StreamingResponse(..., media_type="application/pdf")`.

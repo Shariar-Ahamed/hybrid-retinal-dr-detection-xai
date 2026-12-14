@@ -214,3 +214,109 @@ def _optional_float(val: Optional[float]) -> Optional[float]:
     return val if val is not None and val > 0 else None
 
 
+def _run_core_screening(
+    image: Image.Image,
+    backbone_key: str,
+    use_ben_graham: bool,
+    rag_mode: str,
+    top_k: int,
+    hba1c: Optional[float],
+    diabetes_years: Optional[float],
+    systolic_bp: Optional[float],
+    symptoms: str,
+    gemini_api_key: Optional[str],
+) -> Dict[str, Any]:
+    """Executes model inference, dual RAG retrieval, risk stratification, and safeguard evaluation."""
+    model, weights_loaded = get_model(backbone_key)
+    ben_graham_preview = apply_ben_graham_preprocessing(image, img_size=224)
+    processed = ben_graham_preview if use_ben_graham else image.resize((224, 224))
+    input_tensor = INFERENCE_TRANSFORM(processed).unsqueeze(0).to(DEVICE)
+
+    with torch.no_grad():
+        logits, emb_256d = model.forward_with_embedding(input_tensor)
+        probs = torch.softmax(logits, dim=1).squeeze(0).cpu().tolist()
+        grade_idx = int(torch.argmax(logits, dim=1).item())
+        confidence = float(probs[grade_idx] * 100.0)
+        emb_np = emb_256d.squeeze(0).cpu().numpy()
+
+    grade_info = DR_KNOWLEDGE_BASE[grade_idx]
+    grade_name = grade_info["name"]
+
+    similar_cases = VISUAL_VDB.query_similar_cases(
+        embedding_256d=emb_np,
+        predicted_grade=grade_idx,
+        probs=probs,
+        top_k=3,
+    )
+    rag_result = CLINICAL_RAG.generate_clinical_explanation(
+        grade=grade_idx,
+        grade_name=grade_name,
+        confidence=confidence,
+        similar_cases=similar_cases,
+        hba1c=_optional_float(hba1c),
+        diabetes_years=_optional_float(diabetes_years),
+        systolic_bp=_optional_float(systolic_bp),
+        symptoms=symptoms or "",
+        top_k=max(2, min(5, int(top_k))),
+        gemini_api_key=gemini_api_key or None,
+    )
+
+    if rag_mode == "visual":
+        top_case = similar_cases[0]
+        rag_result["explanation_html"] = (
+            f"• <b>Visual Case Vector Match:</b> Nearest verified case <b>{top_case['case_id']}</b> "
+            f"({top_case['similarity_pct']}% match, verified {top_case['grade_name']}: "
+            f"<i>{top_case['lesion_summary']}</i>).<br>"
+            f"• <b>Observed Clinical Outcome:</b> {top_case['clinical_outcome']}."
+        )
+    elif rag_mode == "guidelines":
+        c0 = rag_result["retrieved_chunks"][0]
+        med_chunks = [c for c in rag_result["retrieved_chunks"] if "MED" in c["doc_id"] or "CV" in c["doc_id"]]
+        c1 = med_chunks[0] if med_chunks else rag_result["retrieved_chunks"][min(1, len(rag_result["retrieved_chunks"]) - 1)]
+        rag_result["explanation_html"] = (
+            f"• <b>Primary Clinical Guideline [{c0['doc_id']}]:</b> {c0['content']}<br>"
+            f"• <b>PredictRx Pharmacovigilance Safeguard [{c1['doc_id']}]:</b> {c1['content']}"
+        )
+
+    risk_profile = compute_systemic_risk_profile(
+        grade=grade_idx,
+        hba1c=_optional_float(hba1c),
+        diabetes_years=_optional_float(diabetes_years),
+        systolic_bp=_optional_float(systolic_bp),
+    )
+    safeguards = evaluate_clinical_safeguards(
+        grade=grade_idx,
+        confidence=confidence,
+        model_weights_loaded=weights_loaded,
+    )
+    knowledge_graph_svg = render_knowledge_graph_svg(grade_idx, risk_profile)
+
+    return {
+        "image": image,
+        "ben_graham_preview": ben_graham_preview,
+        "backbone_key": backbone_key,
+        "weights_loaded": weights_loaded,
+        "grade_idx": grade_idx,
+        "grade_name": grade_name,
+        "grade_info": grade_info,
+        "confidence": confidence,
+        "probs": probs,
+        "similar_cases": similar_cases,
+        "rag_result": rag_result,
+        "rag_mode": rag_mode,
+        "risk_profile": risk_profile,
+        "safeguards": safeguards,
+        "knowledge_graph_svg": knowledge_graph_svg,
+    }
+
+
+async def _read_uploaded_image(upload: UploadFile) -> Image.Image:
+    raw_bytes = await upload.read()
+    if not raw_bytes:
+        raise HTTPException(status_code=400, detail="Uploaded image file is empty.")
+    try:
+        return Image.open(io.BytesIO(raw_bytes)).convert("RGB")
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=f"Invalid image format: {exc}") from exc
+
+

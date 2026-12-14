@@ -87,3 +87,56 @@ class DatabaseManager:
                 self.enabled = False
                 self.backend_name = f"In-Memory (Fallback: {type(exc).__name__})"
 
+    def log_screening(
+        self,
+        case_ref: str,
+        eye_side: str,
+        backbone: str,
+        rag_mode: str,
+        predicted_grade: int,
+        grade_name: str,
+        confidence_pct: float,
+        risk_score: int,
+        risk_tier: str,
+        hitl_required: bool,
+        citations: List[str],
+    ) -> Dict[str, Any]:
+        safe_ref = (case_ref or "DR-ANON")[:64]
+        if self.enabled and self.SessionLocal is not None:
+            with self.SessionLocal() as db:
+                row = ScreeningLog(
+                    case_ref=safe_ref,
+                    eye_side=eye_side or "Right Eye (OD)",
+                    backbone=backbone,
+                    rag_mode=rag_mode,
+                    predicted_grade=predicted_grade,
+                    grade_name=grade_name,
+                    confidence_pct=confidence_pct,
+                    risk_score=risk_score,
+                    risk_tier=risk_tier,
+                    hitl_required=hitl_required,
+                    citations_json=json.dumps(citations),
+                )
+                db.add(row)
+                db.commit()
+                db.refresh(row)
+                return row.to_dict()
+
+        entry = {
+            "id": len(self._memory_fallback) + 1,
+            "case_ref": safe_ref,
+            "eye_side": eye_side or "Right Eye (OD)",
+            "backbone": backbone,
+            "rag_mode": rag_mode,
+            "predicted_grade": predicted_grade,
+            "grade_name": grade_name,
+            "confidence_pct": round(float(confidence_pct), 2),
+            "risk_score": risk_score,
+            "risk_tier": risk_tier,
+            "hitl_required": bool(hitl_required),
+            "citations": list(citations),
+            "created_at": datetime.now(timezone.utc).isoformat(),
+        }
+        self._memory_fallback.insert(0, entry)
+        return entry
+

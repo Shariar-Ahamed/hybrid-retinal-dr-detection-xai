@@ -1,17 +1,32 @@
 <h1 align="center">👁️ Hybrid Explainable AI Framework for Automated Diabetic Retinopathy Detection and Severity Assessment from Retinal Fundus Images</h1>
 
 <p align="center">
+  <a href="https://hybrid-retinal-dr-detection-xai.vercel.app/" target="_blank">
+    <img src="https://img.shields.io/badge/⚛️_Live_Frontend-Vercel_React_JS-000000?style=for-the-badge&logo=vercel&logoColor=white" alt="Live Vercel React App">
+  </a>
+  <a href="https://shariar-ahamed-retinarag-api.hf.space/docs" target="_blank">
+    <img src="https://img.shields.io/badge/🤗_Live_API-Hugging_Face_FastAPI-FFD21E?style=for-the-badge&logo=huggingface&logoColor=black" alt="Live Hugging Face API">
+  </a>
   <a href="https://hybrid-retinal-dr-detection-xai.streamlit.app/" target="_blank">
-    <img src="https://img.shields.io/badge/🚀_Live_App-Streamlit_Cloud-FF4B4B?style=for-the-badge&logo=streamlit&logoColor=white" alt="Live Streamlit App">
+    <img src="https://img.shields.io/badge/🚀_Streamlit_App-Streamlit_Cloud-FF4B4B?style=for-the-badge&logo=streamlit&logoColor=white" alt="Live Streamlit App">
   </a>
   <img src="https://img.shields.io/badge/Competition-AI%20Builders%20Congress-0ea5e9?style=for-the-badge">
   <img src="https://img.shields.io/badge/Domain-HealthSphere%20AI-22c55e?style=for-the-badge">
   <img src="https://img.shields.io/badge/Challenge-PredictRx-a855f7?style=for-the-badge">
 </p>
 
-<p align="center">
-  <strong>🔗 Live Clinical Workstation:</strong> <a href="https://hybrid-retinal-dr-detection-xai.streamlit.app/" target="_blank">https://hybrid-retinal-dr-detection-xai.streamlit.app/</a>
-</p>
+## 🌐 Live Deployments & Important Links
+
+| Service / Resource | URL | Purpose |
+| :--- | :--- | :--- |
+| **React JS Clinical UI (Vercel)** | [https://hybrid-retinal-dr-detection-xai.vercel.app/](https://hybrid-retinal-dr-detection-xai.vercel.app/) | Primary decoupled React JS + Vite + Tailwind clinical workstation |
+| **FastAPI Inference API (HF Space)** | [https://shariar-ahamed-retinarag-api.hf.space](https://shariar-ahamed-retinarag-api.hf.space) | PyTorch CBAM, FAISS Dual Vector RAG & ReportLab PDF backend |
+| **Hugging Face Space Repository** | [https://huggingface.co/spaces/shariar-ahamed/retinarag-api](https://huggingface.co/spaces/shariar-ahamed/retinarag-api) | Hugging Face Gradio-mounted FastAPI Space (ZeroGPU compatible) |
+| **Interactive Swagger API Docs** | [https://shariar-ahamed-retinarag-api.hf.space/docs](https://shariar-ahamed-retinarag-api.hf.space/docs) | Live OpenAPI endpoint explorer (`/api/screen`, `/api/qa`, `/api/report-pdf`) |
+| **Backend Health Endpoint** | [https://shariar-ahamed-retinarag-api.hf.space/health](https://shariar-ahamed-retinarag-api.hf.space/health) | Real-time status of FAISS, loaded checkpoints & database backend |
+| **Streamlit Workstation (Standalone)** | [https://hybrid-retinal-dr-detection-xai.streamlit.app/](https://hybrid-retinal-dr-detection-xai.streamlit.app/) | All-in-one Python Streamlit clinical demo |
+| **GitHub Source Repository** | [https://github.com/Shariar-Ahamed/hybrid-retinal-dr-detection-xai](https://github.com/Shariar-Ahamed/hybrid-retinal-dr-detection-xai) | Active codebase (`main` auto-deploys `frontend/` to Vercel) |
+| **APTOS 2019 Dataset (Kaggle)** | [https://www.kaggle.com/competitions/aptos2019-blindness-detection](https://www.kaggle.com/competitions/aptos2019-blindness-detection) | 5-stage ICDR retinal fundus benchmark dataset |
 
 <p align="center">
   <img src="https://img.shields.io/badge/Python-3.10%20%7C%203.11-blue?logo=python&logoColor=white">
@@ -153,7 +168,7 @@ Open **two separate terminals** from the project root:
 **Terminal 1 — FastAPI ML, RAG & PostgreSQL Backend (Port `7860`):**
 ```bash
 pip install -r requirements-api.txt
-# Optional PostgreSQL connection (Neon / Supabase / Local Postgres); defaults to in-memory if unset
+# Optional: copy `.env.example` to `.env` (or export vars) for GEMINI_API_KEY / DATABASE_URL
 # PowerShell: $env:DATABASE_URL="<your-postgresql-connection-string>"
 uvicorn api_server:app --host 0.0.0.0 --port 7860
 ```
@@ -166,7 +181,16 @@ npm install
 npm run dev
 ```
 - Open UI at: `http://localhost:3000`
-- *(Optional: copy `frontend/.env.example` to `frontend/.env.local` and set `VITE_API_BASE_URL` if pointing to a remote Hugging Face Docker Space; defaults to `http://localhost:7860`.)*
+- *(Optional: copy [`frontend/.env.example`](frontend/.env.example) to `frontend/.env` and set `VITE_API_BASE_URL` to `https://shariar-ahamed-retinarag-api.hf.space` or `http://localhost:7860`.)*
+
+#### Environment Variables Reference
+| Variable | Scope | Required | Description |
+| :--- | :--- | :---: | :--- |
+| `VITE_API_BASE_URL` | Frontend (`.env` / Vercel) | Optional | Backend API base URL (defaults to `http://localhost:7860`; set to `https://shariar-ahamed-retinarag-api.hf.space` in Vercel) |
+| `GEMINI_API_KEY` | Backend (`.env` / HF Secret) | Optional | Enables live Gemini 2.5 Flash Q&A/synthesis; local deterministic RAG runs automatically when unset |
+| `DATABASE_URL` | Backend (`.env` / HF Secret) | Optional | PostgreSQL URI (Neon/Supabase/Vercel Postgres) for Zero-PHI screening logs; uses in-memory store if unset |
+| `ALLOWED_ORIGINS` | Backend (`.env` / HF Secret) | Optional | Comma-separated CORS origins (defaults to `*`) |
+| `PORT` | Backend (`.env`) | Optional | FastAPI listen port (defaults to `7860`) |
 
 > [!TIP]
 > **Collaborator Git Workflow:** Pull the latest `main`, create a feature branch (`git checkout -b feat/your-task`), push to your branch, and open a Pull Request so the team lead can merge cleanly into `main` for automatic Vercel deployment.
@@ -215,6 +239,7 @@ python -m unittest discover -s tests -v
 │   └── style.css                          # Glassmorphic dark clinical UI stylesheet
 ├── docs/                                  # Technical architecture, API specs & testing guides
 ├── frontend/                              # Pure React JS (Vite + JSX) + Tailwind CSS UI (Vercel)
+│   ├── .env.example                       # Frontend VITE_API_BASE_URL template
 │   ├── public/samples/                    # 1-click sample fundus images for demo testing
 │   ├── src/                               # React components (.jsx), API client (api.js) & styles
 │   └── package.json
@@ -233,13 +258,16 @@ python -m unittest discover -s tests -v
 │   └── train.py                           # CLI training script with QWK & class weighting
 ├── tests/
 │   ├── test_api_server.py                 # FastAPI REST endpoint integration tests
-│   └── test_framework.py                  # Automated ML, RAG & Knowledge Graph unit tests
+│   ├── test_framework.py                  # Automated ML, RAG & Knowledge Graph unit tests
+│   └── test_hf_api_entry.py               # Gradio-mounted FastAPI & ZeroGPU endpoint tests
+├── .env.example                           # Backend environment variable template
 ├── api_server.py                          # FastAPI backend server (Port 7860)
-├── Dockerfile                             # Hugging Face Docker Space container config
+├── hf_api_entry.py                        # Hugging Face Gradio-mounted FastAPI entrypoint
+├── Dockerfile                             # Docker container config
 ├── packages.txt                           # Linux system deps for Streamlit Cloud
 ├── requirements.txt                       # Python dependencies (Streamlit & training)
-├── requirements-api.txt                   # Python dependencies (FastAPI Docker backend)
-└── README.md                              # Project documentation
+├── requirements-api.txt                   # Python dependencies (FastAPI API backend)
+└── README.md                              # Project documentation & live deployment links
 ```
 
 ---

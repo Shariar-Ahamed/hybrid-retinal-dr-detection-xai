@@ -375,3 +375,14 @@ def health_check() -> Dict[str, Any]:
     }
 
 
+@app.get("/api/history")
+def get_screening_history(limit: int = 25) -> Dict[str, Any]:
+    return DB_MANAGER.get_recent_logs(limit=limit)
+
+
+@app.delete("/api/history")
+def clear_screening_history() -> Dict[str, Any]:
+    deleted = DB_MANAGER.clear_logs()
+    return {"deleted": deleted, "database_backend": DB_MANAGER.backend_name}
+
+

@@ -1,0 +1,16 @@
+{
+  "dataset_id": "idrid_disease_grading",
+  "dataset_name": "IDRiD Disease Grading (CC BY 4.0)",
+  "source_url": "https://huggingface.co/datasets/amin-nejad/idrid-disease-grading",
+  "license": "CC BY 4.0 (Porwal et al., IEEE Dataport / IDRiD)",
+  "split_policy": "train",
+  "total_indexed_records": 408,
+  "grade_distribution": {
+    "0": 134,
+    "1": 19,
+    "2": 133,
+    "3": 74,
+    "4": 48
+  },
+  "redistribution_note": "Metadata records omit filesystem paths and patient identifiers; results represent visual reference matches only."
+}

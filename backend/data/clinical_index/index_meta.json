@@ -1,0 +1,6 @@
+{
+  "fingerprint": "5f5a40fe15850e9d922ae58e3e3f7668d3ef7ab45f71effb8a10a14cd2eefdb3::BAAI/bge-small-en-v1.5",
+  "embedding_model": "BAAI/bge-small-en-v1.5",
+  "chunk_count": 880,
+  "document_count": 4
+}

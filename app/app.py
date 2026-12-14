@@ -64,10 +64,12 @@ import torch
 from torchvision import transforms
 import streamlit as st
 
-# Append project root to sys.path
+# Ensure project root is at sys.path[0] so `app.*` resolves to the package, not app/app.py
 base_dir = Path(__file__).resolve().parent.parent
-if str(base_dir) not in sys.path:
-    sys.path.insert(0, str(base_dir))
+app_dir_str = str(Path(__file__).resolve().parent)
+base_dir_str = str(base_dir)
+sys.path = [p for p in sys.path if p not in (base_dir_str, app_dir_str)]
+sys.path.insert(0, base_dir_str)
 
 import importlib
 try:

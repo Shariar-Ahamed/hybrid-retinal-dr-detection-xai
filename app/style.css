@@ -25,11 +25,47 @@ summary span[data-testid*="Icon"] {
     color: #eceef2;
 }
 
+/* Top Header Bar — match dark graphite surface instead of default white */
+header[data-testid="stHeader"] {
+    background-color: rgba(20, 21, 23, 0.92) !important;
+    border-bottom: 1px solid #24272e !important;
+    backdrop-filter: blur(8px);
+}
+
+header[data-testid="stHeader"] button,
+header[data-testid="stHeader"] svg {
+    color: #b4bac6 !important;
+    fill: currentColor;
+}
+
 .block-container {
-    padding-top: 2.8rem !important;
+    padding-top: 2.25rem !important;
     padding-bottom: 2.5rem !important;
     max-width: 1300px !important;
     margin: 0 auto !important;
+}
+
+/* Inline code tags (footer Zero-PHI pill, OOD metrics) */
+code {
+    background-color: #22252a !important;
+    color: #34d399 !important;
+    border: 1px solid #30343c !important;
+    border-radius: 5px !important;
+    padding: 0.14rem 0.45rem !important;
+    font-size: 0.78em !important;
+}
+
+/* Widget Labels & Radio Options */
+[data-testid="stWidgetLabel"] label,
+[data-testid="stWidgetLabel"] p,
+div[data-testid="stRadio"] label p,
+div[data-testid="stCheckbox"] label p {
+    color: #cfd5e0 !important;
+    font-size: 0.83rem !important;
+}
+
+div[data-testid="stRadio"] > div {
+    gap: 0.75rem;
 }
 
 /* Modern Dark Silver / Graphite Expanders */
@@ -283,6 +319,8 @@ div[data-testid="stVerticalBlockBorderWrapper"] {
     border: 1px solid #3c404b;
     padding: 0.14rem 0.5rem;
     border-radius: 6px;
+    white-space: nowrap;
+    flex-shrink: 0;
 }
 
 .panel-title {
@@ -317,6 +355,8 @@ div[data-testid="stVerticalBlockBorderWrapper"] {
     border-radius: 6px !important;
     font-size: 0.74rem !important;
     font-weight: 500 !important;
+    white-space: nowrap !important;
+    flex-shrink: 0 !important;
 }
 
 /* Buttons — Smooth Silver / Slate SaaS Style */
@@ -391,13 +431,95 @@ div[data-testid="stDownloadButton"] > button:hover {
     gap: 0.4rem !important;
 }
 
-/* Form Inputs */
+[data-testid="stFileUploaderDropzoneInstructions"] span,
+[data-testid="stFileUploaderDropzoneInstructions"] small,
+[data-testid="stFileUploader"] small {
+    color: #aeb5c2 !important;
+}
+
+[data-testid="stFileUploaderDropzone"] button,
+[data-testid="stFileUploader"] button {
+    background-color: #2a2e37 !important;
+    color: #f2f4f8 !important;
+    border: 1px solid #3e4452 !important;
+    border-radius: 7px !important;
+    font-weight: 500 !important;
+    padding: 0.38rem 0.9rem !important;
+}
+
+[data-testid="stFileUploaderDropzone"] button:hover,
+[data-testid="stFileUploader"] button:hover {
+    background-color: #343944 !important;
+    border-color: #545b6d !important;
+}
+
+[data-testid="stFileUploaderDropzone"] button svg,
+[data-testid="stFileUploader"] button svg {
+    fill: #e5e8ee !important;
+    color: #e5e8ee !important;
+}
+
+/* Form Inputs, Textareas, Number Inputs & Selectboxes */
 div[data-baseweb="input"],
+div[data-baseweb="base-input"],
 div[data-baseweb="textarea"],
 div[data-baseweb="select"] > div {
     border: 1px solid #343841 !important;
     border-radius: 7px !important;
     background-color: #22252a !important;
+    color: #eceef2 !important;
+}
+
+div[data-baseweb="input"] input,
+div[data-baseweb="base-input"] input,
+div[data-baseweb="textarea"] textarea {
+    background-color: #22252a !important;
+    color: #eceef2 !important;
+    -webkit-text-fill-color: #eceef2 !important;
+    caret-color: #eceef2 !important;
+}
+
+div[data-baseweb="input"] input:disabled,
+div[data-baseweb="base-input"] input:disabled,
+div[data-baseweb="textarea"] textarea:disabled {
+    background-color: #1c1e23 !important;
+    color: #848b99 !important;
+    -webkit-text-fill-color: #848b99 !important;
+    opacity: 1 !important;
+}
+
+div[data-baseweb="input"] input::placeholder,
+div[data-baseweb="textarea"] textarea::placeholder {
+    color: #727885 !important;
+    -webkit-text-fill-color: #727885 !important;
+}
+
+div[data-baseweb="select"] span,
+div[data-baseweb="select"] div,
+div[data-baseweb="select"] svg {
+    color: #e5e8ee !important;
+    fill: currentColor !important;
+}
+
+div[data-testid="stNumberInput"] button {
+    background-color: #262930 !important;
+    color: #cfd5e0 !important;
+    border-color: #343841 !important;
+}
+
+ul[data-baseweb="menu"],
+div[data-baseweb="popover"] > div {
+    background-color: #1e2025 !important;
+    border: 1px solid #343841 !important;
+    color: #eceef2 !important;
+}
+
+ul[data-baseweb="menu"] li {
+    color: #e5e8ee !important;
+}
+
+ul[data-baseweb="menu"] li:hover {
+    background-color: #2a2e37 !important;
 }
 
 div[data-baseweb="input"]:focus-within,

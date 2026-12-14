@@ -3,15 +3,20 @@
 Free Hugging Face Spaces Entrypoint — FastAPI + Mounted Gradio Status UI.
 
 Hugging Face Spaces charges for the Docker SDK, whereas the Gradio SDK runs on
-the free CPU basic tier (2 vCPU, 16 GB RAM). This module mounts a lightweight
-Gradio status page onto the FastAPI inference backend (`api_server.app`) via
-`gr.mount_gradio_app(..., path="/")` so Hugging Face serves the Space UI on `/`
-while preserving every REST API route (`/health`, `/api/screen`, `/api/qa`,
-`/api/report-pdf`, `/api/history`, `/docs`) for the React JS frontend on Vercel.
+the free tier (including ZeroGPU). `spaces` is imported prior to `torch` so the
+ZeroGPU runtime initializes cleanly and detects a `@spaces.GPU` entrypoint,
+while mounting Gradio onto `api_server.app` at `/` preserves every FastAPI REST
+route (`/health`, `/api/screen`, `/api/qa`, `/api/report-pdf`, `/api/history`,
+`/docs`) for the decoupled React JS frontend on Vercel.
 """
 import os
 import sys
 from pathlib import Path
+
+try:
+    import spaces  # type: ignore  # Must precede torch imports on Hugging Face ZeroGPU
+except ImportError:
+    spaces = None
 
 import gradio as gr
 
@@ -23,8 +28,22 @@ import api_server  # noqa: E402
 
 
 def _get_live_status() -> dict:
-    """Return current backend health payload for the Gradio status card."""
+    """Return current backend health payload without requiring GPU allocation."""
     return api_server.health_check()
+
+
+if spaces is not None and hasattr(spaces, "GPU"):
+
+    @spaces.GPU
+    def _zerogpu_status_probe() -> dict:
+        """ZeroGPU-decorated Gradio handler required by HF ZeroGPU startup checks."""
+        return api_server.health_check()
+
+else:
+
+    def _zerogpu_status_probe() -> dict:
+        """CPU/local fallback handler when running outside Hugging Face ZeroGPU."""
+        return api_server.health_check()
 
 
 def build_status_demo() -> gr.Blocks:
@@ -33,7 +52,7 @@ def build_status_demo() -> gr.Blocks:
         gr.Markdown(
             """
 # RetinaRAG Clinical AI — REST API Backend
-**Status:** Active on FastAPI + Gradio Mount (Hugging Face Free CPU Basic Compatible)
+**Status:** Active on FastAPI + Gradio Mount (Hugging Face Free Gradio / ZeroGPU Compatible)
 
 This Space hosts the **PyTorch EfficientNet-B0**, **Grad-CAM++**, **FAISS Dual Vector RAG**,
 **PredictRx Systemic Pharmacovigilance**, **Zero-PHI PostgreSQL Audit Log**, and **PDF Report**
@@ -53,7 +72,7 @@ inference backend for the decoupled React JS clinical workstation.
             value=_get_live_status,
             label="Live /health Status",
         )
-        refresh_btn.click(fn=_get_live_status, outputs=[health_json])
+        refresh_btn.click(fn=_zerogpu_status_probe, outputs=[health_json])
     return demo
 
 

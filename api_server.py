@@ -386,3 +386,116 @@ def clear_screening_history() -> Dict[str, Any]:
     return {"deleted": deleted, "database_backend": DB_MANAGER.backend_name}
 
 
+@app.post("/api/screen")
+async def screen_retinal_fundus(
+    image: UploadFile = File(...),
+    backbone: str = Form("efficientnet_b0"),
+    use_ben_graham: bool = Form(True),
+    rag_mode: str = Form("dual"),
+    top_k: int = Form(3),
+    patient_id: str = Form("DR-2041"),
+    eye_side: str = Form("Right Eye (OD)"),
+    hba1c: Optional[float] = Form(7.5),
+    diabetes_years: Optional[float] = Form(5.0),
+    systolic_bp: Optional[float] = Form(130.0),
+    symptoms: str = Form(""),
+    gemini_api_key: Optional[str] = Form(None),
+):
+    pil_image = await _read_uploaded_image(image)
+    is_valid, ood_msg, quality_metrics = validate_retinal_fundus(pil_image)
+    if not is_valid:
+        return JSONResponse(
+            status_code=422,
+            content={
+                "ood_passed": False,
+                "error": "OOD_BLOCKED",
+                "detail": ood_msg,
+            },
+        )
+
+    backbone_key = _resolve_backbone(backbone)
+    resolved_rag_mode = _resolve_rag_mode(rag_mode)
+
+    result = _run_core_screening(
+        image=pil_image,
+        backbone_key=backbone_key,
+        use_ben_graham=use_ben_graham,
+        rag_mode=resolved_rag_mode,
+        top_k=top_k,
+        hba1c=hba1c,
+        diabetes_years=diabetes_years,
+        systolic_bp=systolic_bp,
+        symptoms=symptoms,
+        gemini_api_key=gemini_api_key,
+    )
+
+    grade_info = result["grade_info"]
+    probs_breakdown = [
+        {
+            "grade": g,
+            "name": DR_KNOWLEDGE_BASE[g]["name"],
+            "probability_pct": round(float(result["probs"][g] * 100.0), 2),
+            "color": DR_KNOWLEDGE_BASE[g]["color"],
+        }
+        for g in range(5)
+    ]
+
+    # Provide preview pair for interactive Original vs Ben Graham split-slider
+    orig_preview_224 = pil_image.resize((448, 448))
+    ben_preview_448 = result["ben_graham_preview"].resize((448, 448))
+
+    # Persist de-identified Zero-PHI screening log (PostgreSQL or in-memory fallback)
+    log_entry = DB_MANAGER.log_screening(
+        case_ref=patient_id,
+        eye_side=eye_side,
+        backbone=backbone_key,
+        rag_mode=resolved_rag_mode,
+        predicted_grade=result["grade_idx"],
+        grade_name=result["grade_name"],
+        confidence_pct=round(result["confidence"], 2),
+        risk_score=result["risk_profile"]["risk_score"],
+        risk_tier=result["risk_profile"]["risk_tier"],
+        hitl_required=result["safeguards"]["escalation_required"],
+        citations=result["rag_result"]["citations"],
+    )
+
+    return {
+        "ood_passed": True,
+        "log_entry": log_entry,
+        "quality_metrics": quality_metrics,
+        "backbone": backbone_key,
+        "weights_loaded": result["weights_loaded"],
+        "rag_mode": resolved_rag_mode,
+        "previews": {
+            "original_b64": _pil_to_base64_png(orig_preview_224),
+            "ben_graham_b64": _pil_to_base64_png(ben_preview_448),
+        },
+        "prediction": {
+            "grade_idx": result["grade_idx"],
+            "grade_code": grade_info["grade_code"],
+            "grade_name": result["grade_name"],
+            "confidence_pct": round(result["confidence"], 2),
+            "triage_level": grade_info["triage_level"],
+            "triage_priority": grade_info["triage_priority"],
+            "referral_window": grade_info["referral_window"],
+            "referable_dr": grade_info["referable_dr"],
+            "vtdr": grade_info["vtdr"],
+            "color": grade_info["color"],
+            "biomarkers": grade_info["biomarkers"],
+            "clinical_actions": grade_info["clinical_actions"],
+            "medication_safeguards": grade_info["medication_safeguards"],
+            "probabilities": probs_breakdown,
+        },
+        "rag": {
+            "similar_cases": result["similar_cases"] if resolved_rag_mode != "guidelines" else result["similar_cases"][:1],
+            "retrieved_chunks": result["rag_result"]["retrieved_chunks"] if resolved_rag_mode != "visual" else [],
+            "explanation_html": result["rag_result"]["explanation_html"],
+            "citations": result["rag_result"]["citations"],
+            "generator_mode": result["rag_result"]["generator_mode"],
+        },
+        "risk_profile": result["risk_profile"],
+        "safeguards": result["safeguards"],
+        "knowledge_graph_svg": result["knowledge_graph_svg"],
+    }
+
+

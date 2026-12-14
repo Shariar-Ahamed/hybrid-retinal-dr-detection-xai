@@ -103,3 +103,52 @@ class TestFastAPIBackend(unittest.TestCase):
         self.assertEqual(pdf_resp.headers["content-type"], "application/pdf")
         self.assertTrue(pdf_resp.content.startswith(b"%PDF-"))
 
+    def test_qa_endpoint(self):
+        resp = self.client.post(
+            "/api/qa",
+            json={
+                "question": "What safeguards apply for rapid HbA1c lowering?",
+                "grade": 2,
+                "hba1c": 9.2,
+                "diabetes_years": 10,
+                "systolic_bp": 140,
+            },
+        )
+        self.assertEqual(resp.status_code, 200)
+        data = resp.json()
+        self.assertEqual(data["grade"], 2)
+        self.assertTrue(len(data["chunks"]) >= 2)
+        self.assertIn("<svg", data["knowledge_graph_svg"])
+
+    def test_database_manager_persistence_and_history_endpoints(self):
+        from app.database import DatabaseManager
+
+        db = DatabaseManager(database_url="sqlite:///:memory:")
+        self.assertTrue(db.enabled)
+        entry = db.log_screening(
+            case_ref="DR-SQL-01",
+            eye_side="Left Eye (OS)",
+            backbone="efficientnet_b0",
+            rag_mode="dual",
+            predicted_grade=3,
+            grade_name="Severe NPDR",
+            confidence_pct=91.2,
+            risk_score=84,
+            risk_tier="Critical Complication Risk",
+            hitl_required=True,
+            citations=["ICDR-G3", "PREDICTRX-MED-01"],
+        )
+        self.assertEqual(entry["case_ref"], "DR-SQL-01")
+        summary = db.get_recent_logs()
+        self.assertEqual(summary["stats"]["scans"], 1)
+        self.assertEqual(summary["stats"]["vtdr"], 1)
+        self.assertEqual(len(summary["records"]), 1)
+
+        hist_resp = self.client.get("/api/history")
+        self.assertEqual(hist_resp.status_code, 200)
+        self.assertIn("records", hist_resp.json())
+        self.assertIn("stats", hist_resp.json())
+
+
+if __name__ == "__main__":
+    unittest.main()

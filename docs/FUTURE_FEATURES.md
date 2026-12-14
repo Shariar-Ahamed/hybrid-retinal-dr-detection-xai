@@ -12,13 +12,13 @@ This document outlines high-impact engineering and clinical upgrades planned to 
 - **Current State:** Both UIs display a `RAG Retrieval Mode` selector (`Dual Vector DB RAG`, `Clinical Guideline & Medication Safeguard RAG`, `Visual Case-Based Vector Retrieval`), but the underlying retrieval function runs both pillars identically.
 - **Planned Upgrade:** Route `rag_mode` explicitly inside `app/app.py` and `app.py` so users can isolate Case-Based Retrieval, Guideline/PredictRx Retrieval, or Combined Dual RAG with dynamically tailored evidence cards and prompts.
 
-## 3. One-Click Clinical Sample Fundus Presets
-- **Planned Upgrade:** Bundle 3–5 verified, resized public sample retinal scans (e.g., Grade 0 Healthy, Grade 2 Moderate NPDR, Grade 3 Severe NPDR) with 1-click preset buttons on the main screening tab so evaluators can test the live Streamlit app immediately without hunting for local fundus photos.
+## 3. One-Click Clinical Sample Fundus Presets — *[Implemented in React JS Frontend]*
+- **Implemented:** Bundled 4 one-click sample fundus images in `frontend/public/samples/` (`Healthy / No DR`, `Moderate NPDR`, `Severe NPDR`, and `Grayscale OOD Safeguard Test`) so evaluators can test the live Vercel UI immediately. *(Planned port to standalone `app/app.py` if desired.)*
 
-## 4. Decoupled FastAPI Backend (HF Spaces) + Next.js Frontend (Vercel)
-- **Planned Upgrade (documented in [`temp/vercel-deploy.md`](../temp/vercel-deploy.md)):**
-  - Package PyTorch, `.pth` weights, FAISS, and ReportLab inside a dedicated **FastAPI Docker container** on Hugging Face Spaces (16 GB RAM free tier).
-  - Build a fully custom **Next.js + Tailwind CSS** clinical dashboard on **Vercel** communicating over REST (`/api/screen`, `/api/qa`, `/api/report-pdf`).
+## 4. Decoupled FastAPI Backend (HF Spaces) + Pure React JS Frontend (Vercel) — *[Implemented & Live]*
+- **Implemented:**
+  - Packaged PyTorch, `.pth` weights, FAISS, Zero-PHI `DatabaseManager` (`app/database.py`), and ReportLab inside [`api_server.py`](../api_server.py) + [`hf_api_entry.py`](../hf_api_entry.py) deployed for free on Hugging Face Gradio/ZeroGPU Spaces (`https://shariar-ahamed-retinarag-api.hf.space`).
+  - Built a custom **Pure React JS (Vite + `.jsx` + Tailwind CSS)** clinical workstation (`frontend/`) live on Vercel (`https://hybrid-retinal-dr-detection-xai.vercel.app/`) communicating over REST (`/health`, `/api/screen`, `/api/qa`, `/api/report-pdf`, `/api/history`).
 
 ## 5. Clinical & Multi-Cohort Enhancements
 - **External Dataset Validation:** Evaluate domain generalization on Messidor-2, IDRiD, and DDR cohorts alongside APTOS 2019.

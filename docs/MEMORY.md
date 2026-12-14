@@ -12,20 +12,19 @@ This file records persistent architectural facts, benchmark baselines, and opera
 - **Vector Databases (`app/rag_engine.py`):**
   - `RetinalVisualVectorDB`: `256-D` L2 embeddings, `10` verified reference metadata cases (`APTOS-REF-001`..`409`), FAISS `IndexFlatIP` with exact NumPy dot-product fallback.
   - `ClinicalGuidelineRAGEngine`: `12` curated documents (`[ICDR-G0..G4]`, `[PREDICTRX-MED-01..04]`, `[PREDICTRX-CV-01]`, `[PREDICTRX-RENAL-01]`, `[PREDICTRX-SAFE-01]`), `TfidfVectorizer(ngram_range=(1, 2))` + grade boosting.
-- **Automated Test Suite:** `tests/test_framework.py` runs `11` unit tests cleanly (`python -m unittest discover -s tests -v`).
+- **Automated Test Suite:** `21` unit & integration tests passing cleanly across `tests/test_framework.py` (11), `tests/test_api_server.py` (5), and `tests/test_hf_api_entry.py` (5) via `python -m unittest discover -s tests -v`.
 
 ---
 
 ## 2. Deployment & Platform Decisions
-- **Streamlit Community Cloud (Primary Live Deployment):**
+- **Vercel React JS + Hugging Face FastAPI Space (Primary Decoupled Production Deployment):**
+  - **Live Frontend (Vercel):** `https://hybrid-retinal-dr-detection-xai.vercel.app/` (`frontend/` Pure React JS + Vite + Tailwind CSS, zero TypeScript, `VITE_API_BASE_URL=https://shariar-ahamed-retinarag-api.hf.space`).
+  - **Live Backend (Hugging Face Space):** `https://shariar-ahamed-retinarag-api.hf.space` (`shariar-ahamed/retinarag-api`, Swagger at `/docs`, Health at `/health`).
+  - **Free-Tier Hugging Face Architecture Note:** Because Hugging Face Spaces moved Docker SDK to paid tiers and free Gradio Spaces run on ZeroGPU (`16 GB` RAM), `hf_api_entry.py` imports `spaces` before `torch`, registers a `@spaces.GPU` probe handler, mounts all `api_server.py` REST endpoints + CORS onto `gradio.routes.App` via native `demo.launch(_app=custom_app)`, and sets `DEVICE = cpu` under ZeroGPU in `api_server.py` so startup `lifespan` and REST requests never trigger raw CUDA initialization outside `@spaces.GPU`.
+- **Streamlit Community Cloud (Standalone All-in-One Deployment):**
   - Live URL: `https://hybrid-retinal-dr-detection-xai.streamlit.app/`
   - Repo: `Shariar-Ahamed/hybrid-retinal-dr-detection-xai` (`PUBLIC`, branch `main`, main file `app/app.py`).
-  - **Key Reason:** Streamlit enables unrestricted custom HTML/CSS UI (`app/style.css`, `.streamlit/config.toml`) and built-in `st.session_state` isolation, whereas Gradio/Hugging Face Spaces restricted layout customization.
   - **Linux Hotfix:** `app/app.py` (lines 10–42) preloads `libglib-2.0.so.0` and `libgthread-2.0.so.0` for Debian Bookworm compatibility alongside `packages.txt` (`libgl1`).
-  - **Free-Tier RAM Constraint:** Streamlit Community Cloud free containers provide ~1 GB RAM per app; `@st.cache_resource(max_entries=1)` (recommended on `load_trained_model` in `app/app.py`) prevents OOM crashes when switching across all 3 CNN backbones.
-- **Hugging Face Spaces Constraint (Historical Finding):**
-  - Hugging Face ZeroGPU hardware only supports Gradio SDK (attempting Streamlit on ZeroGPU fails, and downgrading ZeroGPU to `cpu-basic` required PRO).
-  - For custom UI + heavy PyTorch backend, the target upgrade path is **Vercel (Next.js frontend)** + **Hugging Face Docker Space (FastAPI backend, 16 GB free CPU RAM)** as documented in [`temp/vercel-deploy.md`](../temp/vercel-deploy.md).
 
 ---
 

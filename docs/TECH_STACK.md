@@ -25,8 +25,10 @@
 
 | Component | Technology | Role in Repository |
 | :--- | :--- | :--- |
-| **Primary Custom UI** | Streamlit (`app/app.py`, `app/style.css`, `.streamlit/config.toml`) | Dark-graphite clinical workstation (`DM Sans` font), camera/file uploader, interactive sliders, session triage log, and tabs. |
-| **Secondary UI Entrypoint** | Gradio `6.32.0` (`app.py`, `app_gradio.py`) | ZeroGPU-compatible (`spaces.GPU`) clinical screening UI retained in root. |
+| **Primary Custom UI (Vercel)** | Pure React JS (`React 19`, `Vite 6`, `.jsx`), `Tailwind CSS 3.4`, `lucide-react` | Decoupled clinical workstation (`frontend/`) live at `https://hybrid-retinal-dr-detection-xai.vercel.app/`. |
+| **Inference REST API (HF Space)** | `FastAPI`, `Uvicorn`, `Gradio 6.33` ASGI Mount (`api_server.py`, `hf_api_entry.py`) | Hosts PyTorch models, FAISS RAG & PDF generation at `https://shariar-ahamed-retinarag-api.hf.space`. |
+| **Zero-PHI Audit Database** | `SQLAlchemy`, `psycopg2-binary` (`app/database.py`) | Stores anonymized screening metrics in PostgreSQL (`DATABASE_URL`) with automatic in-memory fallback. |
+| **Standalone UI (Alt)** | Streamlit (`app/app.py`, `app/style.css`, `.streamlit/config.toml`) | All-in-one Python Streamlit workstation live at `https://hybrid-retinal-dr-detection-xai.streamlit.app/`. |
 | **PDF Generation** | `reportlab` (`SimpleDocTemplate`, `InMemoryImage`) | Compiles Zero-PHI clinical DR triage certificates purely in RAM (`BytesIO`). |
 
 ---
@@ -36,6 +38,6 @@
 | Component | Technology | Role in Repository |
 | :--- | :--- | :--- |
 | **Training & Metrics** | `pandas`, `scikit-learn` (`cohen_kappa_score`, `f1_score`, `train_test_split`), `seaborn` | Stratified 80/10/10 dataset splitting, inverse class-weighted `CrossEntropyLoss`, QWK tracking, Jupyter notebooks (`notebooks/`). |
-| **Testing** | Python `unittest` (`tests/test_framework.py`) | 11 automated unit & integration checks across all core modules. |
+| **Testing** | Python `unittest` (`tests/test_framework.py`, `test_api_server.py`, `test_hf_api_entry.py`) | 21 automated unit & integration checks across ML, RAG, Knowledge Graph, FastAPI REST API, and HF mount. |
 | **Artifact Storage** | Git LFS (`.gitattributes`: `*.pth`) | Tracks the 3 trained checkpoint weights (~18.5 MB, ~30.0 MB, ~98.6 MB). |
-| **Hosting & Target Decoupling** | Streamlit Cloud / Hugging Face Spaces / Planned Vercel Frontend | Live Streamlit Cloud app (`app/app.py`); Linux system dependency `libgl1` via `packages.txt`; planned Vercel Next.js UI + HF FastAPI split (`temp/vercel-deploy.md`). |
+| **Live Cloud Hosting** | Vercel (Frontend) + Hugging Face Gradio/ZeroGPU Spaces (API) + Streamlit Cloud | Decoupled production split (`Vercel` + `HF Spaces`) plus standalone Streamlit deployment. |

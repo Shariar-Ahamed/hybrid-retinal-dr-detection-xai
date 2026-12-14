@@ -75,9 +75,9 @@ This specification defines exact data contracts across the **implemented Python 
 
 ---
 
-## Part B: Target FastAPI Microservice Specification (For Decoupled Vercel UI)
+## Part B: FastAPI Microservice Specification (Production Vercel + Hugging Face API)
 
-> **Status:** Target architectural contract for splitting [`app.py`](../app.py) / [`app/app.py`](../app/app.py) into a Hugging Face FastAPI container consumed by a Vercel Next.js frontend.
+> **Status:** **Live & Deployed.** Served by [`api_server.py`](../api_server.py) and [`hf_api_entry.py`](../hf_api_entry.py) at `https://shariar-ahamed-retinarag-api.hf.space` (`https://shariar-ahamed-retinarag-api.hf.space/docs`) and consumed by the Pure React JS + Vite UI (`frontend/`) on Vercel (`https://hybrid-retinal-dr-detection-xai.vercel.app/`). Also includes `GET /health`, `GET /api/history`, and `DELETE /api/history`.
 
 ### `POST /api/screen`
 - **Content-Type:** `multipart/form-data`

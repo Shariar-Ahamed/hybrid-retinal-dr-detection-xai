@@ -41,9 +41,12 @@ flowchart TD
 | [`app/rag_engine.py`](../app/rag_engine.py) | Implements `RetinalVisualVectorDB` (10 verified `APTOS-REF-*` prototypes), `ClinicalGuidelineRAGEngine` (12 clinical/PredictRx docs), and `render_rag_visual_evidence_card()`. |
 | [`app/knowledge_graph.py`](../app/knowledge_graph.py) | Houses `DR_KNOWLEDGE_BASE` (Grades 0–4), `compute_systemic_risk_profile()`, `evaluate_clinical_safeguards()`, and `render_knowledge_graph_svg()`. |
 | [`app/report_generator.py`](../app/report_generator.py) | Ephemeral RAM-only ReportLab PDF generator (`InMemoryImage`, `generate_pdf_report()`). |
+| [`app/database.py`](../app/database.py) | Zero-PHI SQLAlchemy audit log manager (`ScreeningLog`, `DatabaseManager`) supporting `DATABASE_URL` PostgreSQL or automatic in-memory fallback. |
 | [`app/app.py`](../app/app.py) | Custom dark-clinical Streamlit dashboard (includes Linux Bookworm `glib`/`gthread` preload hotfix, camera/file upload, interactive sliders, RAG explorer, and session log). |
-| [`app.py`](../app.py) | Gradio clinical workstation entrypoint with `@spaces.GPU` ZeroGPU decorator support. |
-| [`tests/test_framework.py`](../tests/test_framework.py) | 11 automated unit tests covering CBAM shapes, L2 embedding normalization, preprocessing, Dual RAG retrieval, Q&A, safeguards, and PDF compilation. |
+| [`api_server.py`](../api_server.py) | Production FastAPI backend exposing `/health`, `/api/screen`, `/api/qa`, `/api/report-pdf`, and `/api/history` with CORS and model caching. |
+| [`hf_api_entry.py`](../hf_api_entry.py) | Free Hugging Face Gradio + ZeroGPU entrypoint embedding all FastAPI routes via native `demo.launch(_app=custom_app)`. |
+| [`frontend/`](../frontend/package.json) | Decoupled Pure React JS (Vite + `.jsx` + Tailwind CSS) clinical workstation deployed on Vercel (`https://hybrid-retinal-dr-detection-xai.vercel.app/`). |
+| [`tests/`](../tests/test_framework.py) | 21 automated unit & integration tests across `test_framework.py` (11), `test_api_server.py` (5), and `test_hf_api_entry.py` (5). |
 
 ---
 
@@ -55,7 +58,7 @@ flowchart TD
 4. **Vector DB Retrieval:**
    - **Visual Store:** Combines class-posterior anchor (`0.82`) with normalized `256-D` embedding (`0.18`) and searches `FAISS IndexFlatIP` (or NumPy dot product fallback) across `REFERENCE_RETINAL_CASES`.
    - **Guideline Store:** Encodes clinician query and patient risk triggers (high HbA1c, hypertension, referable DR) with `TfidfVectorizer(ngram_range=(1, 2))`, boosts matching `grade_tags` (`+0.35`) and exact `ICDR-G<grade>` (`+0.25`), and retrieves Top-K chunks.
-5. **Decoupled Target Architecture (Cloud Upgrade Path):** As outlined in [`temp/vercel-deploy.md`](../temp/vercel-deploy.md), the architecture cleanly supports separating the UI onto **Vercel (Next.js / React + Tailwind)** while hosting heavy PyTorch/FAISS inference in a **Hugging Face Spaces (FastAPI + Docker)** backend.
+5. **Decoupled Production Architecture (Live):** The production system runs decoupled across **Vercel (`frontend/`: Pure React JS + Vite + Tailwind CSS at `https://hybrid-retinal-dr-detection-xai.vercel.app/`)** and **Hugging Face Spaces (`shariar-ahamed/retinarag-api`: Free Gradio-mounted FastAPI + ZeroGPU at `https://shariar-ahamed-retinarag-api.hf.space`)**, preserving standalone Streamlit Cloud support (`app/app.py`).
 
 ---
 

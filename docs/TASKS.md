@@ -8,21 +8,18 @@
 - [x] **Knowledge Graph & Safeguards (`app/knowledge_graph.py`):** Built `DR_KNOWLEDGE_BASE` (Grades 0–4), systemic risk scorer (`0–99`), HITL escalation evaluator, and interactive SVG Knowledge Graph.
 - [x] **Zero-PHI PDF Generator (`app/report_generator.py`):** Built RAM-only ReportLab clinical triage certificate generator.
 - [x] **Custom Streamlit UI & Cloud Deploy (`app/app.py`):** Deployed dark clinical workstation on Streamlit Community Cloud (`https://hybrid-retinal-dr-detection-xai.streamlit.app/`).
-- [x] **Unit Test Suite (`tests/test_framework.py`):** Verified 11/11 automated unit tests passing.
-- [x] **Comprehensive Documentation (`docs/`):** Authored full 15-file technical documentation suite.
+- [x] **Decoupled FastAPI + Zero-PHI PostgreSQL Backend (`api_server.py`, `hf_api_entry.py`, `app/database.py`):** Deployed live on Hugging Face Free Gradio/ZeroGPU Space (`https://shariar-ahamed-retinarag-api.hf.space`).
+- [x] **Pure React JS Frontend on Vercel (`frontend/`):** Built custom Vite + React JS + Tailwind CSS clinical UI with 1-click sample fundus presets (`frontend/public/samples/`) live at `https://hybrid-retinal-dr-detection-xai.vercel.app/`.
+- [x] **Unit & Integration Test Suite (`tests/`):** Verified 21/21 automated tests passing across `test_framework.py`, `test_api_server.py`, and `test_hf_api_entry.py`.
+- [x] **Environment & Live Links Docs (`README.md`, `.env.example`, `frontend/.env.example`):** Synchronized all live endpoints and collaborator setup instructions.
+- [x] **Comprehensive Documentation (`docs/`):** Authored & updated technical documentation suite.
 
 ---
 
 ## Active & Resubmission Backlog (`Pending`)
 
-### Priority 1 — Competition Resubmission Enhancements
-- [ ] **Sync Streamlit Cloud Theme & Cache Optimizations in Active Repo:** Ensure `.streamlit/config.toml` and `@st.cache_resource(max_entries=1)` are synchronized across active working trees.
-- [ ] **Add 1-Click Sample Fundus Presets:** Bundle 3–4 lightweight public sample fundus images (e.g., No DR, Moderate NPDR, Severe NPDR) in `app/app.py` so evaluators can run instant demos without uploading local scans.
-- [ ] **Wire `rag_mode` Selector Logic:** Make `"Dual Vector DB RAG"`, `"Clinical Guideline & Medication Safeguard RAG"`, and `"Visual Case-Based Vector Retrieval"` dynamically filter UI evidence sections and synthesis prompts.
+### Priority 1 — Ongoing Team & Clinical Enhancements
+- [ ] **Connect Managed PostgreSQL (`DATABASE_URL`):** Provision Neon / Supabase / Vercel Postgres URI in Hugging Face Space Secrets for persistent Zero-PHI audit history.
+- [ ] **Wire Dynamic `rag_mode` Isolation:** Differentiate `Dual Vector DB RAG`, `Clinical Guideline & Medication Safeguard RAG`, and `Visual Case-Based Vector Retrieval` filtering in retrieval synthesis.
 - [ ] **Real APTOS 2019 Visual Embedding Index:** Replace seeded centroid prototypes in `RetinalVisualVectorDB` with pre-extracted `256-D` CNN embeddings from verified APTOS validation images.
-
-### Priority 2 — Cleanup & Decoupled Vercel + FastAPI Architecture
-- [ ] **Update Root `README.md`:** Align `README.md` header, badges, and repository tree with Streamlit Cloud (`app/app.py`) as the active deployment.
-- [ ] **Root Directory Hygiene:** Remove or archive unused temporary artifacts (`temp/`, `app_gradio.py`, `build_report.py` if obsolete).
-- [ ] **FastAPI Backend (`api_server.py` + `Dockerfile`):** Package PyTorch + `.pth` weights + RAG as REST endpoints (`/api/screen`, `/api/qa`, `/api/report-pdf`) on Hugging Face Docker Spaces.
-- [ ] **Vercel Next.js Frontend:** Build custom React/Tailwind clinical UI consuming the FastAPI inference backend.
+- [ ] **External Cohort & UI Polishing:** Evaluate Messidor-2 / IDRiD generalization and iterate on custom React UI views in `frontend/src/`.

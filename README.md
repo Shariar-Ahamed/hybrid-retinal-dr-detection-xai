@@ -26,12 +26,12 @@
   <img src="https://img.shields.io/badge/Competition-AI%20Builders%20Congress-0ea5e9">
   <img src="https://img.shields.io/badge/Domain-HealthSphere%20AI-22c55e">
   <img src="https://img.shields.io/badge/Challenge-PredictRx-a855f7">
-  <img src="https://img.shields.io/badge/Python-3.10%20%7C%203.11-blue?logo=python&logoColor=white">
+  <img src="https://img.shields.io/badge/Python-3.10%20%7C%203.11%20%7C%203.12-blue?logo=python&logoColor=white">
   <img src="https://img.shields.io/badge/PyTorch-2.0%2B-ee4c2c?logo=pytorch&logoColor=white">
   <img src="https://img.shields.io/badge/Vector%20DB-FAISS%20%2F%20Cosine%20Index-00a67e">
   <img src="https://img.shields.io/badge/XAI%20Engine-Dual%20RAG%20%2B%20Knowledge%20Graph-purple">
   <img src="https://img.shields.io/badge/Dataset-APTOS%202019%20(5%20ICDR%20Grades)-green">
-  <img src="https://img.shields.io/badge/Privacy-Zero--PHI%20In--Memory-teal">
+  <img src="https://img.shields.io/badge/Privacy-Zero--PHI%20Audit%20%26%20Memory-teal">
   <img src="https://img.shields.io/badge/License-MIT-yellow.svg">
 </p>
 

@@ -10,7 +10,9 @@ license: mit
 short_description: FastAPI + Hybrid CNN-CBAM + Dual Vector DB RAG Backend for RetinaRAG
 ---
 
-# RetinaRAG FastAPI Backend Space
+# RetinaRAG FastAPI Backend Space (Docker Reference)
+
+> **Live Deployment Note:** Because Hugging Face Spaces now requires a paid plan for the Docker SDK, the active production backend runs for free on Gradio/ZeroGPU via [`hf_api_entry.py`](hf_api_entry.py) + [`api_server.py`](api_server.py) at `https://shariar-ahamed-retinarag-api.hf.space`. Keep this file + [`Dockerfile`](Dockerfile) for self-hosted Docker or paid Docker Space deployments.
 
 This Hugging Face **Docker** Space runs `api_server.py` (FastAPI + PyTorch Hybrid CNN-CBAM + Dual Vector DB RAG + ReportLab PDF Generator) on **Port 7860**.
 

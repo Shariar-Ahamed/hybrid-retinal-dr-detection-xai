@@ -1,0 +1,120 @@
+# -*- coding: utf-8 -*-
+"""
+FastAPI Inference & RAG Backend — RetinaRAG Clinical Workstation
+Designed for Hugging Face Spaces (Docker SDK, Port 7860, 16 GB RAM) and
+consumed by decoupled web frontends (Next.js / React on Vercel).
+"""
+from contextlib import asynccontextmanager
+import base64
+import io
+import os
+import sys
+import threading
+from pathlib import Path
+from typing import Any, Dict, List, Optional, Tuple
+
+import cv2
+try:
+    cv2.ocl.setUseOpenCL(False)
+except Exception:
+    pass
+import numpy as np
+from PIL import Image
+import torch
+from torchvision import transforms
+from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse, StreamingResponse
+from pydantic import BaseModel, Field
+
+ROOT_DIR = Path(__file__).resolve().parent
+if str(ROOT_DIR) not in sys.path:
+    sys.path.insert(0, str(ROOT_DIR))
+
+from src.models.hybrid_model import HybridDRPredictor
+from src.preprocess import apply_ben_graham_preprocessing
+from app.rag_engine import (
+    CLINICAL_GUIDELINE_CORPUS,
+    FAISS_AVAILABLE,
+    REFERENCE_RETINAL_CASES,
+    ClinicalGuidelineRAGEngine,
+    RetinalVisualVectorDB,
+    render_rag_visual_evidence_card,
+)
+from app.knowledge_graph import (
+    DR_KNOWLEDGE_BASE,
+    compute_systemic_risk_profile,
+    evaluate_clinical_safeguards,
+    render_knowledge_graph_svg,
+)
+from app.report_generator import generate_pdf_report
+from app.database import DatabaseManager
+
+# ----------------- CONSTANTS & SINGLETONS -----------------
+VISUAL_VDB = RetinalVisualVectorDB(embedding_dim=256)
+CLINICAL_RAG = ClinicalGuidelineRAGEngine()
+DB_MANAGER = DatabaseManager()
+MODEL_CACHE: Dict[str, Tuple[HybridDRPredictor, bool]] = {}
+MODEL_LOCK = threading.Lock()
+DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+
+INFERENCE_TRANSFORM = transforms.Compose([
+    transforms.Resize((224, 224)),
+    transforms.ToTensor(),
+    transforms.Normalize(mean=[0.485, 0.456, 0.406], std=[0.229, 0.224, 0.225]),
+])
+
+BACKBONE_ALIASES = {
+    "efficientnet_b0": "efficientnet_b0",
+    "efficientnet-b0 (hybrid cbam)": "efficientnet_b0",
+    "densenet121": "densenet121",
+    "densenet121 (hybrid cbam)": "densenet121",
+    "resnet50": "resnet50",
+    "resnet50 (hybrid cbam)": "resnet50",
+}
+
+RAG_MODE_ALIASES = {
+    "dual": "dual",
+    "dual vector db rag (case similarity + clinical guidelines)": "dual",
+    "guidelines": "guidelines",
+    "clinical guideline & medication safeguard rag": "guidelines",
+    "visual": "visual",
+    "visual case-based vector retrieval (top-3 reference cases)": "visual",
+}
+
+BENCHMARK_METRICS = [
+    {
+        "backbone": "efficientnet_b0",
+        "label": "Hybrid EfficientNet-B0 + CBAM",
+        "params": "~4.0M",
+        "embedding_dim": 256,
+        "val_qwk": 0.8766,
+        "val_accuracy": 80.87,
+        "macro_f1": 0.6880,
+        "best_epoch": "Epoch 16 / 20",
+        "tier": "Top Performer (Edge / Primary Care)",
+    },
+    {
+        "backbone": "densenet121",
+        "label": "Hybrid DenseNet121 + CBAM",
+        "params": "~7.0M",
+        "embedding_dim": 256,
+        "val_qwk": 0.8727,
+        "val_accuracy": 78.14,
+        "macro_f1": 0.6281,
+        "best_epoch": "Early Stop 17",
+        "tier": "Runner-Up (Hospital Workstation)",
+    },
+    {
+        "backbone": "resnet50",
+        "label": "Hybrid ResNet50 + CBAM",
+        "params": "~23.5M",
+        "embedding_dim": 256,
+        "val_qwk": 0.8588,
+        "val_accuracy": 74.86,
+        "macro_f1": 0.5814,
+        "best_epoch": "Early Stop 15",
+        "tier": "Verified Baseline (Secondary Audit)",
+    },
+]
+

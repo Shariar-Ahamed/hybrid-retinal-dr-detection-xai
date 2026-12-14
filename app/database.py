@@ -52,3 +52,38 @@ class ScreeningLog(Base):
         }
 
 
+class DatabaseManager:
+    """Manages PostgreSQL (or compatible SQLAlchemy DB) connection with clean fallback."""
+
+    def __init__(self, database_url: Optional[str] = None):
+        raw_url = (database_url if database_url is not None else os.environ.get("DATABASE_URL", "")).strip()
+        # Normalize legacy Heroku/Neon postgres:// prefix for SQLAlchemy 2.x
+        if raw_url.startswith("postgres://"):
+            raw_url = "postgresql://" + raw_url[len("postgres://"):]
+
+        self.database_url = raw_url
+        self.enabled = False
+        self.backend_name = "In-Memory (No DATABASE_URL configured)"
+        self.engine = None
+        self.SessionLocal = None
+        self._memory_fallback: List[Dict[str, Any]] = []
+
+        if self.database_url:
+            try:
+                connect_args = {"check_same_thread": False} if self.database_url.startswith("sqlite") else {}
+                self.engine = create_engine(
+                    self.database_url,
+                    pool_pre_ping=True,
+                    connect_args=connect_args,
+                )
+                Base.metadata.create_all(bind=self.engine)
+                self.SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=self.engine)
+                self.enabled = True
+                self.backend_name = (
+                    "PostgreSQL" if "postgresql" in self.database_url else "SQLAlchemy SQL"
+                )
+            except Exception as exc:
+                print(f"[WARN] Could not initialize DATABASE_URL ({exc}); using in-memory fallback.")
+                self.enabled = False
+                self.backend_name = f"In-Memory (Fallback: {type(exc).__name__})"
+

@@ -160,3 +160,57 @@ def get_model(backbone_key: str) -> Tuple[HybridDRPredictor, bool]:
         return model, loaded
 
 
+def validate_retinal_fundus(image: Image.Image) -> Tuple[bool, str, Dict[str, float]]:
+    """Pre-inference Out-of-Distribution (OOD) and focus sharpness gate."""
+    img_rgb = np.array(image.convert("RGB"))
+    resized = cv2.resize(img_rgb, (224, 224))
+    gray = cv2.cvtColor(resized, cv2.COLOR_RGB2GRAY)
+
+    img_std = float(np.std(gray))
+    if img_std < 12.0:
+        return False, "Image contrast is too flat to be a clinical retinal fundus photograph.", {}
+
+    fg_mask = gray > 15
+    fg_ratio = float(np.mean(fg_mask))
+    if fg_ratio < 0.15:
+        return False, "Image is predominantly dark/underexposed — retinal field not detected.", {}
+
+    fg_pixels = resized[fg_mask]
+    r_mean = float(np.mean(fg_pixels[:, 0]))
+    b_mean = float(np.mean(fg_pixels[:, 2]))
+
+    channel_diff = float(
+        np.mean(np.abs(fg_pixels[:, 0].astype(np.float32) - fg_pixels[:, 1].astype(np.float32)))
+        + np.mean(np.abs(fg_pixels[:, 0].astype(np.float32) - fg_pixels[:, 2].astype(np.float32)))
+    )
+    if channel_diff < 8.0:
+        return False, "Grayscale / monochrome image detected. Please upload a color RGB retinal fundus photograph.", {}
+
+    if r_mean < b_mean * 1.05:
+        return False, "Color profile does not match a retinal fundus photograph (expected warm red/orange retinal spectrum).", {}
+
+    lap_var = float(cv2.Laplacian(resized[:, :, 1], cv2.CV_64F).var())
+    if lap_var < 4.0:
+        return False, "Image appears severely blurred or out of focus. Please upload a sharper fundus scan.", {}
+
+    rb_ratio = float(r_mean / (b_mean + 1e-5))
+    metrics = {
+        "std": round(img_std, 1),
+        "fg_ratio": round(fg_ratio * 100.0, 1),
+        "lap_var": round(lap_var, 1),
+        "r_b_ratio": round(rb_ratio, 2),
+    }
+    return True, "Valid color retinal fundus photograph verified.", metrics
+
+
+def _pil_to_base64_png(image: Image.Image) -> str:
+    buf = io.BytesIO()
+    image.convert("RGB").save(buf, format="PNG")
+    encoded = base64.b64encode(buf.getvalue()).decode("ascii")
+    return f"data:image/png;base64,{encoded}"
+
+
+def _optional_float(val: Optional[float]) -> Optional[float]:
+    return val if val is not None and val > 0 else None
+
+

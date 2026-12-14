@@ -1,13 +1,12 @@
 # -*- coding: utf-8 -*-
 """
-Free Hugging Face Spaces Entrypoint — FastAPI + Mounted Gradio Status UI.
+Free Hugging Face Spaces Entrypoint — Gradio Native Launch + FastAPI API Routes.
 
-Hugging Face Spaces charges for the Docker SDK, whereas the Gradio SDK runs on
-the free tier (including ZeroGPU). `spaces` is imported prior to `torch` so the
-ZeroGPU runtime initializes cleanly and detects a `@spaces.GPU` entrypoint,
-while mounting Gradio onto `api_server.app` at `/` preserves every FastAPI REST
-route (`/health`, `/api/screen`, `/api/qa`, `/api/report-pdf`, `/api/history`,
-`/docs`) for the decoupled React JS frontend on Vercel.
+Uses Gradio's `App` (a subclass of `fastapi.FastAPI`) via `_app` in
+`demo.launch(...)` so Hugging Face Gradio / ZeroGPU handles server binding,
+ports, Node/SSR proxying, and `@spaces.GPU` lifecycle natively without port-7860
+collisions, while exposing all REST endpoints (`/health`, `/api/screen`,
+`/api/qa`, `/api/report-pdf`, `/api/history`, `/docs`) for the React JS UI.
 """
 import os
 import sys
@@ -19,6 +18,8 @@ except ImportError:
     spaces = None
 
 import gradio as gr
+from fastapi.middleware.cors import CORSMiddleware
+from gradio.routes import App
 
 ROOT_DIR = Path(__file__).resolve().parent
 if str(ROOT_DIR) not in sys.path:
@@ -52,7 +53,7 @@ def build_status_demo() -> gr.Blocks:
         gr.Markdown(
             """
 # RetinaRAG Clinical AI — REST API Backend
-**Status:** Active on FastAPI + Gradio Mount (Hugging Face Free Gradio / ZeroGPU Compatible)
+**Status:** Active on Gradio + FastAPI ASGI Runtime (Hugging Face Free ZeroGPU Compatible)
 
 This Space hosts the **PyTorch EfficientNet-B0**, **Grad-CAM++**, **FAISS Dual Vector RAG**,
 **PredictRx Systemic Pharmacovigilance**, **Zero-PHI PostgreSQL Audit Log**, and **PDF Report**
@@ -76,8 +77,26 @@ inference backend for the decoupled React JS clinical workstation.
     return demo
 
 
+def build_custom_fastapi_app() -> App:
+    """Create a Gradio `App` (FastAPI subclass) loaded with all REST routes and CORS."""
+    custom_app = App(
+        title=api_server.app.title,
+        description=api_server.app.description,
+        version=api_server.app.version,
+    )
+    custom_app.include_router(api_server.app.router)
+    custom_app.add_middleware(
+        CORSMiddleware,
+        allow_origins=api_server.allowed_origins,
+        allow_credentials=False,
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
+    return custom_app
+
+
 def create_hf_app():
-    """Mount the Gradio status interface onto the FastAPI application."""
+    """Assemble the Gradio-mounted FastAPI ASGI app (used by TestClient / ASGI)."""
     demo = build_status_demo()
     return gr.mount_gradio_app(
         api_server.app,
@@ -86,11 +105,17 @@ def create_hf_app():
     )
 
 
-app = create_hf_app()
+if __name__ != "__main__" and os.environ.get("RETINARAG_SKIP_IMPORT_APP") != "1":
+    app = create_hf_app()
 
 
 if __name__ == "__main__":
-    import uvicorn
-
-    port = int(os.environ.get("PORT", os.environ.get("GRADIO_SERVER_PORT", "7860")))
-    uvicorn.run(app, host="0.0.0.0", port=port, reload=False)
+    demo = build_status_demo()
+    custom_app = build_custom_fastapi_app()
+    demo.launch(
+        _app=custom_app,
+        app_kwargs={"lifespan": api_server.lifespan},
+        strict_cors=False,
+        server_name=os.environ.get("GRADIO_SERVER_NAME", "0.0.0.0"),
+        ssr_mode=False,
+    )

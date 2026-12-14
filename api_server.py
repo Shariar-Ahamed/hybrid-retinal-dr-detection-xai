@@ -499,3 +499,122 @@ async def screen_retinal_fundus(
     }
 
 
+@app.post("/api/qa")
+def query_clinical_rag(payload: QARequest) -> Dict[str, Any]:
+    grade_name = DR_KNOWLEDGE_BASE[payload.grade]["name"]
+    qa_result = CLINICAL_RAG.answer_clinician_question(
+        question=payload.question,
+        grade=payload.grade,
+        grade_name=grade_name,
+        hba1c=_optional_float(payload.hba1c),
+        systolic_bp=_optional_float(payload.systolic_bp),
+        gemini_api_key=payload.gemini_api_key or None,
+    )
+    risk_profile = compute_systemic_risk_profile(
+        grade=payload.grade,
+        hba1c=_optional_float(payload.hba1c),
+        diabetes_years=_optional_float(payload.diabetes_years),
+        systolic_bp=_optional_float(payload.systolic_bp),
+    )
+    return {
+        "grade": payload.grade,
+        "grade_name": grade_name,
+        "answer": qa_result["answer"],
+        "chunks": qa_result["chunks"],
+        "mode": qa_result["mode"],
+        "risk_profile": risk_profile,
+        "knowledge_graph_svg": render_knowledge_graph_svg(payload.grade, risk_profile),
+    }
+
+
+@app.post("/api/report-pdf")
+async def export_clinical_pdf(
+    image: UploadFile = File(...),
+    backbone: str = Form("efficientnet_b0"),
+    use_ben_graham: bool = Form(True),
+    rag_mode: str = Form("dual"),
+    top_k: int = Form(3),
+    patient_name: str = Form("Anonymous"),
+    patient_id: str = Form("N/A"),
+    patient_age: str = Form("N/A"),
+    patient_gender: str = Form("Male"),
+    eye_side: str = Form("Right Eye (OD)"),
+    hba1c: Optional[float] = Form(7.5),
+    diabetes_years: Optional[float] = Form(5.0),
+    systolic_bp: Optional[float] = Form(130.0),
+    symptoms: str = Form(""),
+    gemini_api_key: Optional[str] = Form(None),
+):
+    pil_image = await _read_uploaded_image(image)
+    is_valid, ood_msg, _ = validate_retinal_fundus(pil_image)
+    if not is_valid:
+        raise HTTPException(status_code=422, detail=ood_msg)
+
+    backbone_key = _resolve_backbone(backbone)
+    resolved_rag_mode = _resolve_rag_mode(rag_mode)
+
+    result = _run_core_screening(
+        image=pil_image,
+        backbone_key=backbone_key,
+        use_ben_graham=use_ben_graham,
+        rag_mode=resolved_rag_mode,
+        top_k=top_k,
+        hba1c=hba1c,
+        diabetes_years=diabetes_years,
+        systolic_bp=systolic_bp,
+        symptoms=symptoms,
+        gemini_api_key=gemini_api_key,
+    )
+
+    try:
+        pdf_evidence_card = render_rag_visual_evidence_card(
+            similar_cases=result["similar_cases"],
+            retrieved_chunks=result["rag_result"]["retrieved_chunks"],
+            predicted_grade=result["grade_idx"],
+            grade_name=result["grade_name"],
+            light_theme=True,
+        )
+    except Exception:
+        pdf_evidence_card = None
+
+    rag_label_map = {
+        "dual": "Dual Vector DB RAG (Visual Cases + Clinical Guidelines)",
+        "guidelines": "Clinical Guideline & Medication Safeguard RAG",
+        "visual": "Visual Case-Based Vector Retrieval",
+    }
+
+    pdf_bytes = generate_pdf_report(
+        patient_name=patient_name or "Anonymous",
+        patient_id=patient_id or "N/A",
+        patient_age=patient_age or "N/A",
+        patient_gender=patient_gender or "Male",
+        symptoms=symptoms or "",
+        prediction=result["grade_name"],
+        confidence=result["confidence"],
+        insights=result["rag_result"]["explanation_html"],
+        original_image=pil_image,
+        xai_overlay=pdf_evidence_card,
+        xai_method_name=rag_label_map.get(resolved_rag_mode, "Dual Vector DB & Clinical RAG"),
+        grade_idx=result["grade_idx"],
+        eye_side=eye_side or "Right Eye (OD)",
+        triage_level=result["grade_info"]["triage_level"],
+        referral_window=result["grade_info"]["referral_window"],
+        risk_score=result["risk_profile"]["risk_score"],
+        risk_tier=result["risk_profile"]["risk_tier"],
+        safeguard_notes=result["safeguards"]["alerts"],
+    )
+
+    safe_case = "".join(ch for ch in (patient_id or "Case") if ch.isalnum() or ch in ("-", "_")) or "Case"
+    filename = f"RetinaRAG_Report_{safe_case}.pdf"
+    return StreamingResponse(
+        io.BytesIO(pdf_bytes),
+        media_type="application/pdf",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
+
+
+if __name__ == "__main__":
+    import uvicorn
+
+    port = int(os.environ.get("PORT", "7860"))
+    uvicorn.run("api_server:app", host="0.0.0.0", port=port, reload=False)

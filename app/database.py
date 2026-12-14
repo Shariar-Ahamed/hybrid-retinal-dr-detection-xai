@@ -140,3 +140,35 @@ class DatabaseManager:
         self._memory_fallback.insert(0, entry)
         return entry
 
+    def get_recent_logs(self, limit: int = 25) -> Dict[str, Any]:
+        if self.enabled and self.SessionLocal is not None:
+            with self.SessionLocal() as db:
+                rows = (
+                    db.query(ScreeningLog)
+                    .order_by(desc(ScreeningLog.id))
+                    .limit(max(1, min(100, limit)))
+                    .all()
+                )
+                all_grades = [r[0] for r in db.query(ScreeningLog.predicted_grade).all()]
+                records = [r.to_dict() for r in rows]
+        else:
+            records = self._memory_fallback[:limit]
+            all_grades = [r["predicted_grade"] for r in self._memory_fallback]
+
+        stats = {
+            "scans": len(all_grades),
+            "nodr": sum(1 for g in all_grades if g <= 1),
+            "referable": sum(1 for g in all_grades if g >= 2),
+            "vtdr": sum(1 for g in all_grades if g >= 3),
+        }
+        return {"backend": self.backend_name, "persistent": self.enabled, "stats": stats, "records": records}
+
+    def clear_logs(self) -> int:
+        if self.enabled and self.SessionLocal is not None:
+            with self.SessionLocal() as db:
+                deleted = db.query(ScreeningLog).delete()
+                db.commit()
+                return int(deleted)
+        count = len(self._memory_fallback)
+        self._memory_fallback.clear()
+        return count

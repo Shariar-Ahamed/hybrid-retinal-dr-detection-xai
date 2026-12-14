@@ -1,34 +1,31 @@
 <h1 align="center">👁️ Hybrid Explainable AI Framework for Automated Diabetic Retinopathy Detection and Severity Assessment from Retinal Fundus Images</h1>
 
-<p align="center">
-  <a href="https://hybrid-retinal-dr-detection-xai.vercel.app/" target="_blank">
-    <img src="https://img.shields.io/badge/⚛️_Live_Frontend-Vercel_React_JS-000000?style=for-the-badge&logo=vercel&logoColor=white" alt="Live Vercel React App">
-  </a>
-  <a href="https://shariar-ahamed-retinarag-api.hf.space/docs" target="_blank">
-    <img src="https://img.shields.io/badge/🤗_Live_API-Hugging_Face_FastAPI-FFD21E?style=for-the-badge&logo=huggingface&logoColor=black" alt="Live Hugging Face API">
-  </a>
-  <a href="https://hybrid-retinal-dr-detection-xai.streamlit.app/" target="_blank">
-    <img src="https://img.shields.io/badge/🚀_Streamlit_App-Streamlit_Cloud-FF4B4B?style=for-the-badge&logo=streamlit&logoColor=white" alt="Live Streamlit App">
-  </a>
-  <img src="https://img.shields.io/badge/Competition-AI%20Builders%20Congress-0ea5e9?style=for-the-badge">
-  <img src="https://img.shields.io/badge/Domain-HealthSphere%20AI-22c55e?style=for-the-badge">
-  <img src="https://img.shields.io/badge/Challenge-PredictRx-a855f7?style=for-the-badge">
-</p>
+## 🌐 Important Live Links
 
-## 🌐 Live Deployments & Important Links
+- **Live React JS App (Vercel):** https://hybrid-retinal-dr-detection-xai.vercel.app/
+- **Live FastAPI Backend API (Hugging Face):** https://shariar-ahamed-retinarag-api.hf.space
+- **Interactive Swagger API Docs:** https://shariar-ahamed-retinarag-api.hf.space/docs
+- **Backend Health Endpoint:** https://shariar-ahamed-retinarag-api.hf.space/health
+- **Hugging Face Space Repo:** https://huggingface.co/spaces/shariar-ahamed/retinarag-api
+- **Live Streamlit App (Standalone):** https://hybrid-retinal-dr-detection-xai.streamlit.app/
+- **GitHub Source Repository:** https://github.com/Shariar-Ahamed/hybrid-retinal-dr-detection-xai
+- **APTOS 2019 Dataset (Kaggle):** https://www.kaggle.com/competitions/aptos2019-blindness-detection
 
-| Service / Resource | URL | Purpose |
+| Service / Resource | Live URL | Purpose |
 | :--- | :--- | :--- |
-| **React JS Clinical UI (Vercel)** | [https://hybrid-retinal-dr-detection-xai.vercel.app/](https://hybrid-retinal-dr-detection-xai.vercel.app/) | Primary decoupled React JS + Vite + Tailwind clinical workstation |
-| **FastAPI Inference API (HF Space)** | [https://shariar-ahamed-retinarag-api.hf.space](https://shariar-ahamed-retinarag-api.hf.space) | PyTorch CBAM, FAISS Dual Vector RAG & ReportLab PDF backend |
-| **Hugging Face Space Repository** | [https://huggingface.co/spaces/shariar-ahamed/retinarag-api](https://huggingface.co/spaces/shariar-ahamed/retinarag-api) | Hugging Face Gradio-mounted FastAPI Space (ZeroGPU compatible) |
-| **Interactive Swagger API Docs** | [https://shariar-ahamed-retinarag-api.hf.space/docs](https://shariar-ahamed-retinarag-api.hf.space/docs) | Live OpenAPI endpoint explorer (`/api/screen`, `/api/qa`, `/api/report-pdf`) |
-| **Backend Health Endpoint** | [https://shariar-ahamed-retinarag-api.hf.space/health](https://shariar-ahamed-retinarag-api.hf.space/health) | Real-time status of FAISS, loaded checkpoints & database backend |
-| **Streamlit Workstation (Standalone)** | [https://hybrid-retinal-dr-detection-xai.streamlit.app/](https://hybrid-retinal-dr-detection-xai.streamlit.app/) | All-in-one Python Streamlit clinical demo |
-| **GitHub Source Repository** | [https://github.com/Shariar-Ahamed/hybrid-retinal-dr-detection-xai](https://github.com/Shariar-Ahamed/hybrid-retinal-dr-detection-xai) | Active codebase (`main` auto-deploys `frontend/` to Vercel) |
-| **APTOS 2019 Dataset (Kaggle)** | [https://www.kaggle.com/competitions/aptos2019-blindness-detection](https://www.kaggle.com/competitions/aptos2019-blindness-detection) | 5-stage ICDR retinal fundus benchmark dataset |
+| **React JS Clinical UI (Vercel)** | https://hybrid-retinal-dr-detection-xai.vercel.app/ | Primary decoupled React JS + Vite + Tailwind clinical workstation |
+| **FastAPI Inference API (HF Space)** | https://shariar-ahamed-retinarag-api.hf.space | PyTorch CBAM, FAISS Dual Vector RAG & ReportLab PDF backend |
+| **Interactive Swagger API Docs** | https://shariar-ahamed-retinarag-api.hf.space/docs | Live OpenAPI endpoint explorer (`/api/screen`, `/api/qa`, `/api/report-pdf`) |
+| **Backend Health Endpoint** | https://shariar-ahamed-retinarag-api.hf.space/health | Real-time status of FAISS, loaded checkpoints & database backend |
+| **Hugging Face Space Repository** | https://huggingface.co/spaces/shariar-ahamed/retinarag-api | Hugging Face Gradio-mounted FastAPI Space (ZeroGPU compatible) |
+| **Streamlit Workstation (Standalone)** | https://hybrid-retinal-dr-detection-xai.streamlit.app/ | All-in-one Python Streamlit clinical demo |
+| **GitHub Source Repository** | https://github.com/Shariar-Ahamed/hybrid-retinal-dr-detection-xai | Active codebase (`main` auto-deploys `frontend/` to Vercel) |
+| **APTOS 2019 Dataset (Kaggle)** | https://www.kaggle.com/competitions/aptos2019-blindness-detection | 5-stage ICDR retinal fundus benchmark dataset |
 
 <p align="center">
+  <img src="https://img.shields.io/badge/Competition-AI%20Builders%20Congress-0ea5e9">
+  <img src="https://img.shields.io/badge/Domain-HealthSphere%20AI-22c55e">
+  <img src="https://img.shields.io/badge/Challenge-PredictRx-a855f7">
   <img src="https://img.shields.io/badge/Python-3.10%20%7C%203.11-blue?logo=python&logoColor=white">
   <img src="https://img.shields.io/badge/PyTorch-2.0%2B-ee4c2c?logo=pytorch&logoColor=white">
   <img src="https://img.shields.io/badge/Vector%20DB-FAISS%20%2F%20Cosine%20Index-00a67e">

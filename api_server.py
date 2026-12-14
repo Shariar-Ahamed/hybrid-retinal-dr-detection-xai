@@ -118,3 +118,45 @@ BENCHMARK_METRICS = [
     },
 ]
 
+
+def _resolve_backbone(raw_backbone: str) -> str:
+    key = BACKBONE_ALIASES.get(raw_backbone.strip().lower())
+    if not key:
+        raise HTTPException(
+            status_code=400,
+            detail="Unsupported backbone. Choose from: efficientnet_b0, densenet121, resnet50.",
+        )
+    return key
+
+
+def _resolve_rag_mode(raw_mode: str) -> str:
+    return RAG_MODE_ALIASES.get(raw_mode.strip().lower(), "dual")
+
+
+def get_model(backbone_key: str) -> Tuple[HybridDRPredictor, bool]:
+    """Loads and caches a trained HybridDRPredictor checkpoint thread-safely."""
+    if backbone_key in MODEL_CACHE:
+        return MODEL_CACHE[backbone_key]
+
+    with MODEL_LOCK:
+        if backbone_key in MODEL_CACHE:
+            return MODEL_CACHE[backbone_key]
+
+        weights_path = ROOT_DIR / "models" / f"best_dr_model_{backbone_key}.pth"
+        loaded = False
+        if weights_path.exists():
+            model = HybridDRPredictor(backbone=backbone_key, num_classes=5, pretrained=False)
+            try:
+                model.load_state_dict(torch.load(weights_path, map_location=DEVICE))
+                loaded = True
+            except Exception:
+                model = HybridDRPredictor(backbone=backbone_key, num_classes=5, pretrained=True)
+        else:
+            model = HybridDRPredictor(backbone=backbone_key, num_classes=5, pretrained=True)
+
+        model = model.to(DEVICE)
+        model.eval()
+        MODEL_CACHE[backbone_key] = (model, loaded)
+        return model, loaded
+
+

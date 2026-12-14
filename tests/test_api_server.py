@@ -1,0 +1,71 @@
+# -*- coding: utf-8 -*-
+"""API Integration Tests for FastAPI Backend (api_server.py)."""
+import io
+import sys
+import unittest
+from pathlib import Path
+
+import numpy as np
+from PIL import Image
+from fastapi.testclient import TestClient
+
+ROOT_DIR = Path(__file__).resolve().parent.parent
+if str(ROOT_DIR) not in sys.path:
+    sys.path.insert(0, str(ROOT_DIR))
+
+from api_server import app
+
+
+def _make_png_bytes(rgb_tuple, size=(224, 224), patterned=True) -> bytes:
+    import cv2
+
+    arr = np.zeros((size[0], size[1], 3), dtype=np.uint8)
+    if not patterned:
+        arr[:, :] = rgb_tuple
+    else:
+        # Synthetic fundus disc surrounded by dark camera margins, optic disc, and vascular arcades
+        yy, xx = np.ogrid[:size[0], :size[1]]
+        dist_sq = (yy - size[0] // 2) ** 2 + (xx - size[1] // 2) ** 2
+        disc_mask = dist_sq < (int(size[0] * 0.44)) ** 2
+        arr[disc_mask] = rgb_tuple
+        cv2.circle(arr, (size[1] // 2 + 38, size[0] // 2), 18, (245, 200, 110), -1)
+        for angle_y in (-42, -22, 0, 22, 42):
+            cv2.line(arr, (45, size[0] // 2 + angle_y), (185, size[0] // 2 + angle_y // 2), (110, 32, 18), 2)
+        for angle_x in range(55, 175, 18):
+            cv2.circle(arr, (angle_x, size[0] // 2 - 20 + (angle_x % 35)), 3, (120, 20, 15), -1)
+    buf = io.BytesIO()
+    Image.fromarray(arr).save(buf, format="PNG")
+    buf.seek(0)
+    return buf.getvalue()
+
+
+class TestFastAPIBackend(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls._ctx = TestClient(app)
+        cls.client = cls._ctx.__enter__()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls._ctx.__exit__(None, None, None)
+
+    def test_health_endpoint(self):
+        resp = self.client.get("/health")
+        self.assertEqual(resp.status_code, 200)
+        data = resp.json()
+        self.assertEqual(data["status"], "ok")
+        self.assertIn("efficientnet_b0", data["cached_backbones"])
+        self.assertEqual(data["reference_cases_count"], 10)
+        self.assertEqual(data["guideline_docs_count"], 12)
+
+    def test_ood_gate_blocks_grayscale_image(self):
+        gray_bytes = _make_png_bytes((120, 120, 120), patterned=False)
+        resp = self.client.post(
+            "/api/screen",
+            files={"image": ("gray.png", gray_bytes, "image/png")},
+        )
+        self.assertEqual(resp.status_code, 422)
+        data = resp.json()
+        self.assertFalse(data["ood_passed"])
+        self.assertEqual(data["error"], "OOD_BLOCKED")
+

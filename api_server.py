@@ -56,7 +56,15 @@ CLINICAL_RAG = ClinicalGuidelineRAGEngine()
 DB_MANAGER = DatabaseManager()
 MODEL_CACHE: Dict[str, Tuple[HybridDRPredictor, bool]] = {}
 MODEL_LOCK = threading.Lock()
-DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+_IS_ZEROGPU = (
+    os.environ.get("SPACES_ZERO_GPU", "").lower() in ("1", "true")
+    or "spaces" in sys.modules
+)
+DEVICE = (
+    torch.device("cpu")
+    if _IS_ZEROGPU
+    else torch.device("cuda" if torch.cuda.is_available() else "cpu")
+)
 
 INFERENCE_TRANSFORM = transforms.Compose([
     transforms.Resize((224, 224)),

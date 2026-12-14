@@ -320,3 +320,58 @@ async def _read_uploaded_image(upload: UploadFile) -> Image.Image:
         raise HTTPException(status_code=400, detail=f"Invalid image format: {exc}") from exc
 
 
+# ----------------- FASTAPI LIFESPAN & APP -----------------
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    # Preload top-performing lightweight backbone for low-latency first screen
+    get_model("efficientnet_b0")
+    yield
+
+
+app = FastAPI(
+    title="RetinaRAG Clinical AI API",
+    description=(
+        "FastAPI Inference, Dual Vector DB RAG, PredictRx Systemic Risk & Zero-PHI PDF Backend "
+        "for Diabetic Retinopathy Screening."
+    ),
+    version="1.0.0",
+    lifespan=lifespan,
+)
+
+allowed_origins_env = os.environ.get("ALLOWED_ORIGINS", "*").strip()
+allowed_origins = [o.strip() for o in allowed_origins_env.split(",") if o.strip()] if allowed_origins_env != "*" else ["*"]
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=allowed_origins,
+    allow_credentials=False,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+
+class QARequest(BaseModel):
+    question: str = Field(..., min_length=2, max_length=1000)
+    grade: int = Field(2, ge=0, le=4)
+    hba1c: Optional[float] = Field(8.5, ge=0.0, le=20.0)
+    diabetes_years: Optional[float] = Field(10.0, ge=0.0, le=80.0)
+    systolic_bp: Optional[float] = Field(145.0, ge=50.0, le=260.0)
+    gemini_api_key: Optional[str] = None
+
+
+@app.get("/health")
+def health_check() -> Dict[str, Any]:
+    return {
+        "status": "ok",
+        "device": str(DEVICE),
+        "vector_db_backend": CLINICAL_RAG.backend_name,
+        "faiss_available": FAISS_AVAILABLE,
+        "database_backend": DB_MANAGER.backend_name,
+        "database_persistent": DB_MANAGER.enabled,
+        "cached_backbones": list(MODEL_CACHE.keys()),
+        "reference_cases_count": len(REFERENCE_RETINAL_CASES),
+        "guideline_docs_count": len(CLINICAL_GUIDELINE_CORPUS),
+        "benchmarks": BENCHMARK_METRICS,
+    }
+
+

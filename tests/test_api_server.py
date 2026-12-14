@@ -69,3 +69,37 @@ class TestFastAPIBackend(unittest.TestCase):
         self.assertFalse(data["ood_passed"])
         self.assertEqual(data["error"], "OOD_BLOCKED")
 
+    def test_screen_valid_retinal_fundus_and_pdf_export(self):
+        fundus_bytes = _make_png_bytes((185, 95, 40), patterned=True)
+        resp = self.client.post(
+            "/api/screen",
+            files={"image": ("fundus.png", fundus_bytes, "image/png")},
+            data={
+                "backbone": "efficientnet_b0",
+                "use_ben_graham": "true",
+                "rag_mode": "dual",
+                "top_k": "3",
+                "hba1c": "8.5",
+                "diabetes_years": "12",
+                "systolic_bp": "148",
+            },
+        )
+        self.assertEqual(resp.status_code, 200)
+        data = resp.json()
+        self.assertTrue(data["ood_passed"])
+        self.assertIn("grade_idx", data["prediction"])
+        self.assertEqual(len(data["prediction"]["probabilities"]), 5)
+        self.assertTrue(data["previews"]["original_b64"].startswith("data:image/png;base64,"))
+        self.assertTrue(data["previews"]["ben_graham_b64"].startswith("data:image/png;base64,"))
+        self.assertTrue(len(data["rag"]["similar_cases"]) == 3)
+        self.assertIn("<svg", data["knowledge_graph_svg"])
+
+        pdf_resp = self.client.post(
+            "/api/report-pdf",
+            files={"image": ("fundus.png", fundus_bytes, "image/png")},
+            data={"patient_id": "DR-TEST-01", "backbone": "efficientnet_b0"},
+        )
+        self.assertEqual(pdf_resp.status_code, 200)
+        self.assertEqual(pdf_resp.headers["content-type"], "application/pdf")
+        self.assertTrue(pdf_resp.content.startswith(b"%PDF-"))
+

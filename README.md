@@ -145,7 +145,33 @@ pip install --upgrade pip
 pip install -r requirements.txt
 ```
 
-### 2. Launch the Interactive Screening & RAG Dashboard
+### 2. Launch Locally (Team & Collaborator Guide)
+
+#### Option A: Decoupled FastAPI Backend + Pure React JS Frontend (Recommended)
+Open **two separate terminals** from the project root:
+
+**Terminal 1 — FastAPI ML, RAG & PostgreSQL Backend (Port `7860`):**
+```bash
+pip install -r requirements-api.txt
+# Optional PostgreSQL connection (Neon / Supabase / Local Postgres); defaults to in-memory if unset
+# PowerShell: $env:DATABASE_URL="<your-postgresql-connection-string>"
+uvicorn api_server:app --host 0.0.0.0 --port 7860
+```
+- Interactive Swagger API Docs: `http://localhost:7860/docs`
+
+**Terminal 2 — React JS + Vite + Tailwind UI (Port `3000`):**
+```bash
+cd frontend
+npm install
+npm run dev
+```
+- Open UI at: `http://localhost:3000`
+- *(Optional: copy `frontend/.env.example` to `frontend/.env.local` and set `VITE_API_BASE_URL` if pointing to a remote Hugging Face Docker Space; defaults to `http://localhost:7860`.)*
+
+> [!TIP]
+> **Collaborator Git Workflow:** Pull the latest `main`, create a feature branch (`git checkout -b feat/your-task`), push to your branch, and open a Pull Request so the team lead can merge cleanly into `main` for automatic Vercel deployment.
+
+#### Option B: Streamlit Clinical Workstation (Standalone)
 ```bash
 streamlit run app/app.py
 ```
@@ -182,10 +208,16 @@ python -m unittest discover -s tests -v
 │   └── config.toml                        # Dark clinical theme configuration
 ├── app/
 │   ├── app.py                             # Main Streamlit dashboard, Fundus OOD Gate & RAG UI
+│   ├── database.py                        # Zero-PHI PostgreSQL telemetry manager (SQLAlchemy)
 │   ├── knowledge_graph.py                 # PredictRx Knowledge Graph, CV Risk & Safeguards Engine
 │   ├── rag_engine.py                      # Dual Vector DB (Visual Cases + Clinical Guidelines) & RAG
 │   ├── report_generator.py                # Zero-PHI in-memory ReportLab PDF triage report
 │   └── style.css                          # Glassmorphic dark clinical UI stylesheet
+├── docs/                                  # Technical architecture, API specs & testing guides
+├── frontend/                              # Pure React JS (Vite + JSX) + Tailwind CSS UI (Vercel)
+│   ├── public/samples/                    # 1-click sample fundus images for demo testing
+│   ├── src/                               # React components (.jsx), API client (api.js) & styles
+│   └── package.json
 ├── data/
 │   └── aptos2019/                         # Place Kaggle APTOS 2019 dataset here (gitignored)
 ├── models/                                # Saved APTOS 2019 Hybrid CNN-CBAM .pth checkpoints
@@ -200,9 +232,13 @@ python -m unittest discover -s tests -v
 │   ├── preprocess.py                      # Ben Graham / CLAHE preprocessing & metadata builder
 │   └── train.py                           # CLI training script with QWK & class weighting
 ├── tests/
-│   └── test_framework.py                  # Automated unit test suite
+│   ├── test_api_server.py                 # FastAPI REST endpoint integration tests
+│   └── test_framework.py                  # Automated ML, RAG & Knowledge Graph unit tests
+├── api_server.py                          # FastAPI backend server (Port 7860)
+├── Dockerfile                             # Hugging Face Docker Space container config
 ├── packages.txt                           # Linux system deps for Streamlit Cloud
-├── requirements.txt                       # Python dependencies
+├── requirements.txt                       # Python dependencies (Streamlit & training)
+├── requirements-api.txt                   # Python dependencies (FastAPI Docker backend)
 └── README.md                              # Project documentation
 ```
 

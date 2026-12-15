@@ -301,6 +301,8 @@ class TestUnifiedAnalysisAPI(unittest.TestCase):
             self.skipTest("Persisted IDRiD visual index not built.")
         if not (settings.clinical_guidelines_dir / "sources_manifest.json").exists():
             self.skipTest("Clinical guideline corpus not present.")
+        if not (settings.visual_reference_dir / "metadata.json").exists():
+            self.skipTest("IDRiD reference metadata not found.")
 
         meta = json.loads((settings.visual_reference_dir / "metadata.json").read_text(encoding="utf-8"))
         sample = next(m for m in meta if m["split"] == "test")

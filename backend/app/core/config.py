@@ -1,12 +1,13 @@
 """Application configuration loaded from environment variables."""
 
 from functools import lru_cache
+import os
 from pathlib import Path
 import secrets
 from typing import List, Literal, Optional, Union
 from urllib.parse import urlsplit, urlunsplit
 
-from pydantic import Field, SecretStr, field_validator
+from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -176,6 +177,13 @@ class Settings(BaseSettings):
         if isinstance(value, str):
             return [origin.strip() for origin in value.split(",") if origin.strip()]
         return value
+
+    @model_validator(mode="after")
+    def _enforce_huggingface_cpu_safeguard(self) -> "Settings":
+        # ZeroGPU / CPU Spaces safeguard: avoid probing CUDA during lifespan startup inside HF Spaces
+        if os.environ.get("SPACE_ID") and self.device == "auto":
+            self.device = "cpu"
+        return self
 
 
 @lru_cache(maxsize=1)

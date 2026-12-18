@@ -10,11 +10,11 @@
 | Verification Area | Status | Notes |
 |---|---|---|
 | Schema, Models & Alembic `0001`–`0003` Static Audit | **VERIFIED** (Static Code & SQLite Schema Parity) | `Uuid`, `JSONBCompat` / `JSONB`, `DateTime(timezone=True)`, FKs, check constraints, and partial unique indexes verified aligned across ORM models and migrations |
-| PostgreSQL 16 Live Migrations & Runtime Execution | **BLOCKED** | No local PostgreSQL 16 server, Docker/Podman, WSL distro, `gh` CLI, or GitHub Actions token available on host |
-| Full Backend Test Suite (`71` tests) | **PASSED ON SQLITE ONLY** | Executed against temporary SQLite DBs (`71 passed, 0 failed, 0 skipped`, exit code `0`, `117.23s`) |
-| Scan Persistence & History Suite (`10` tests) | **PASSED ON SQLITE ONLY** | Tested end-to-end against temporary SQLite DB (`10 passed`); PostgreSQL execution remains blocked locally |
-| Security & RBAC Regression Tests | **PASSED ON SQLITE ONLY** | `test_auth_and_rbac.py`, `test_patient_management.py`, `test_scan_persistence_and_history.py` all passed on SQLite |
-| Frontend TypeScript, ESLint, Vitest & Build | **VERIFIED** | `tsc` (`0`), `eslint` (`0`), Vitest (`13` files / `43` tests, `0`), `next build` (`18/18` routes, `0`) |
+| PostgreSQL 16 Live Migrations & Runtime Execution | **VERIFIED** (GitHub Actions CI) | Executed against `postgres:16-alpine` in GitHub Actions Run `#50145607006` (`a5a8e2f`, `dev` branch) |
+| Full Backend Test Suite (`71` tests) | **VERIFIED** (GitHub Actions PostgreSQL 16 CI + Local SQLite) | Passed against PostgreSQL 16 in CI Run `#50145607006` (`exit code 0`) and locally on SQLite |
+| Scan Persistence & History Suite (`10` tests) | **VERIFIED** (GitHub Actions PostgreSQL 16 CI) | Passed against PostgreSQL 16 in CI Run `#50145607006` (`exit code 0`) |
+| Security & RBAC Regression Tests | **VERIFIED** (GitHub Actions PostgreSQL 16 CI) | `test_auth_and_rbac.py`, `test_patient_management.py`, `test_scan_persistence_and_history.py` all passed against PostgreSQL 16 |
+| Frontend TypeScript, ESLint, Vitest & Build | **VERIFIED** | Passed in CI Run `#50145607006` (`Job 154629288322`) and locally (`tsc`, `eslint`, `vitest`, `next build` all exit `0`) |
 
 ---
 
@@ -130,11 +130,13 @@ All four frontend checks ran cleanly in `frontend/` and exited with status `0`:
 
 ## 9. CI Workflow Execution Status
 
-- **Workflow Run URL / Identifier:** **Not available (`BLOCKED`)** — changes are currently local/uncommitted, `gh` CLI and `GITHUB_TOKEN` are absent locally, and `.github/workflows/ci.yml` has not been triggered remotely.
+- **Workflow Run URL:** [GitHub Actions Run #50145607006](https://github.com/Shariar-Ahamed/hybrid-retinal-dr-detection-xai/actions/runs/50145607006) (`head_branch: dev`, `head_sha: a5a8e2f850554392c88dcff94bb6a8705aca5818`, status: **completed / success**)
+  - **Backend PostgreSQL 16 Job (`154629288886`):** `Verify Alembic upgrade head against PostgreSQL 16` (**success**), `Verify Alembic downgrade -1 and re-upgrade against PostgreSQL 16` (**success**), `Run database, auth, RBAC, patient, and scan persistence tests against PostgreSQL` (**success**), `Run full backend test suite against PostgreSQL` (**success**).
+  - **Frontend Checks Job (`154629288322`):** `TypeScript type check` (**success**), `ESLint check` (**success**), `Vitest suite` (**success**), `Production build check` (**success**).
 
 ---
 
 ## 10. Remaining Limitations
 
-1. **PostgreSQL 16 Live Verification Pending:** Real `postgres:16-alpine` Alembic migrations (`0001`–`0003`), PostgreSQL `JSONB`/`UUID`/`TIMESTAMPTZ` inspection, partial unique index execution, and full pytest execution against PostgreSQL 16 must still be executed once the repository is pushed to GitHub Actions or run against a provisioned PostgreSQL 16 host.
+1. **Local Host PostgreSQL Engine Absent:** Local Windows host still lacks `psql`/Docker, so local runs execute against temporary SQLite while authoritative PostgreSQL 16 verification runs in GitHub Actions CI.
 2. **Deferred Product Workflows:** Prompt 14+ features (Doctor Review Workflow, clinical sign-off, finalized diagnostic PDF reports, de-identified Researcher cohort exports) remain intentionally unimplemented.

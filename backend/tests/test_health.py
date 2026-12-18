@@ -1,5 +1,6 @@
 """Tests for FastAPI application initialization and GET /api/v1/health."""
 
+import os
 from pathlib import Path
 import sys
 import tempfile
@@ -83,6 +84,18 @@ class TestHealthEndpoint(unittest.TestCase):
             self.assertEqual(data["model"]["status"], "ready")
             self.assertTrue(data["model"]["checkpoint_exists"])
             self.assertIsNone(data["model"]["error"])
+
+    def test_huggingface_space_safeguard_forces_cpu_when_auto(self):
+        prior_space = os.environ.get("SPACE_ID")
+        try:
+            os.environ["SPACE_ID"] = "shariar-ahamed/retinarag-api"
+            hf_settings = Settings(device="auto", environment="production", auth_jwt_secret="x" * 32)
+            self.assertEqual(hf_settings.device, "cpu")
+        finally:
+            if prior_space is None:
+                os.environ.pop("SPACE_ID", None)
+            else:
+                os.environ["SPACE_ID"] = prior_space
 
 
 if __name__ == "__main__":

@@ -99,6 +99,7 @@ class Settings(BaseSettings):
             "http://localhost:8501",
             "http://127.0.0.1:8501",
             "https://hybrid-retinal-dr-detection-xai.vercel.app",
+            "https://xai.shariarahamed.com",
         ]
     )
     cors_origin_regex: Optional[str] = Field(default=r"^https://.*\.vercel\.app$")

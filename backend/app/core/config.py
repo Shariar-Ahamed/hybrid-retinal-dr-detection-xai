@@ -98,8 +98,10 @@ class Settings(BaseSettings):
             "http://127.0.0.1:3000",
             "http://localhost:8501",
             "http://127.0.0.1:8501",
+            "https://hybrid-retinal-dr-detection-xai.vercel.app",
         ]
     )
+    cors_origin_regex: Optional[str] = Field(default=r"^https://.*\.vercel\.app$")
 
     # PostgreSQL database configuration
     database_url: Optional[SecretStr] = Field(default=None, exclude=True)
@@ -153,6 +155,14 @@ class Settings(BaseSettings):
         if self.auth_cookie_secure is not None:
             return self.auth_cookie_secure
         return self.environment == "production"
+
+    @property
+    def effective_cookie_samesite(self) -> Literal["lax", "strict", "none"]:
+        if "auth_cookie_samesite" in self.model_fields_set:
+            return self.auth_cookie_samesite
+        if self.environment == "production":
+            return "none"
+        return self.auth_cookie_samesite
 
     @field_validator(
         "model_dir",

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+import os
 from pathlib import Path
 import sys
 import threading
@@ -117,6 +118,12 @@ class ModelService:
                 return torch.device("cpu")
             return torch.device("cuda")
         if device_preference == "auto":
+            is_zerogpu = (
+                os.environ.get("SPACES_ZERO_GPU", "").lower() in ("1", "true")
+                or "spaces" in sys.modules
+            )
+            if is_zerogpu:
+                return torch.device("cpu")
             return torch.device("cuda" if torch.cuda.is_available() else "cpu")
         self._device_error = f"Unsupported device preference '{device_preference}'."
         return torch.device("cpu")

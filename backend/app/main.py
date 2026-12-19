@@ -14,10 +14,11 @@ from backend.app.api.v1.clinical_rag import router as clinical_rag_router
 from backend.app.api.v1.health import router as health_router
 from backend.app.api.v1.patients import router as patients_router
 from backend.app.api.v1.predict import router as predict_router
+from backend.app.api.v1.reports import router as reports_router
 from backend.app.api.v1.scans import router as scans_router
 from backend.app.api.v1.visual_rag import router as visual_rag_router
 from backend.app.core.config import Settings, get_settings
-from backend.app.core.database import DatabaseNotConfiguredError
+from backend.app.core.database import DatabaseNotConfiguredError, run_alembic_migrations
 from backend.app.db.session import DatabaseSessionManager
 from backend.app.services.analysis_orchestrator import AnalysisOrchestrator
 from backend.app.services.clinical_rag_service import ClinicalRAGService, GeminiLLMProvider
@@ -84,6 +85,13 @@ def create_app(custom_settings: Optional[Settings] = None) -> FastAPI:
     async def lifespan(fastapi_app: FastAPI):
         fastapi_app.state.settings = settings
         db_manager = DatabaseSessionManager(settings=settings)
+        if db_manager.configured and (
+            settings.db_auto_init_on_startup
+            or settings.environment in ("production", "staging")
+        ):
+            raw_db_url = settings.get_database_url()
+            if raw_db_url:
+                run_alembic_migrations(raw_db_url)
         fastapi_app.state.db_manager = db_manager
         fastapi_app.state.storage_service = build_storage_service(settings)
         model_service = ModelService(
@@ -166,6 +174,7 @@ def create_app(custom_settings: Optional[Settings] = None) -> FastAPI:
     application.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origins,
+        allow_origin_regex=settings.cors_origin_regex,
         allow_credentials=True,
         allow_methods=["*"],
         allow_headers=["*"],
@@ -209,6 +218,7 @@ def create_app(custom_settings: Optional[Settings] = None) -> FastAPI:
     application.include_router(clinical_rag_router, prefix=settings.api_v1_prefix)
     application.include_router(visual_rag_router, prefix=settings.api_v1_prefix)
     application.include_router(analysis_router, prefix=settings.api_v1_prefix)
+    application.include_router(reports_router, prefix=settings.api_v1_prefix)
 
     @application.get("/", tags=["root"])
     def root():

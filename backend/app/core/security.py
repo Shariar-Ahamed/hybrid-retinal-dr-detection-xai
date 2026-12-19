@@ -137,7 +137,7 @@ def decode_access_token(token: str, settings: Settings) -> Dict[str, Any]:
 def _cookie_common_kwargs(settings: Settings) -> Dict[str, Any]:
     kwargs: Dict[str, Any] = {
         "secure": settings.effective_cookie_secure,
-        "samesite": settings.auth_cookie_samesite,
+        "samesite": settings.effective_cookie_samesite,
     }
     if settings.auth_cookie_domain:
         kwargs["domain"] = settings.auth_cookie_domain

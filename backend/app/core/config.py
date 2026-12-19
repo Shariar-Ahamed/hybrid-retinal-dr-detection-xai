@@ -2,12 +2,13 @@
 
 from functools import lru_cache
 from pathlib import Path
+import json
 import secrets
-from typing import List, Literal, Optional, Union
+from typing import Annotated, List, Literal, Optional, Union
 from urllib.parse import urlsplit, urlunsplit
 
 from pydantic import Field, SecretStr, field_validator
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -92,7 +93,7 @@ class Settings(BaseSettings):
     s3_private_bucket: Optional[str] = Field(default=None)
     s3_region: Optional[str] = Field(default=None)
 
-    cors_origins: List[str] = Field(
+    cors_origins: Annotated[List[str], NoDecode] = Field(
         default_factory=lambda: [
             "http://localhost:3000",
             "http://127.0.0.1:3000",
@@ -185,7 +186,15 @@ class Settings(BaseSettings):
     @classmethod
     def _parse_cors_origins(cls, value: Union[str, List[str]]) -> List[str]:
         if isinstance(value, str):
-            return [origin.strip() for origin in value.split(",") if origin.strip()]
+            stripped = value.strip()
+            if stripped.startswith("["):
+                try:
+                    parsed = json.loads(stripped)
+                    if isinstance(parsed, list):
+                        return [str(origin).strip() for origin in parsed if str(origin).strip()]
+                except Exception:
+                    pass
+            return [origin.strip() for origin in stripped.split(",") if origin.strip()]
         return value
 
 

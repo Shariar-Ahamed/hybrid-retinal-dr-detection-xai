@@ -6,6 +6,7 @@ import os
 from unittest.mock import patch
 
 from fastapi.testclient import TestClient
+import pytest
 
 from backend.app.core.config import Settings
 from backend.app.core.database import create_db_engine, normalize_database_url
@@ -89,6 +90,7 @@ def test_adhoc_pdf_report_endpoint_returns_valid_pdf() -> None:
 
 
 def test_hf_api_entry_mounts_gradio_and_v1_routes() -> None:
+    pytest.importorskip("gradio")
     with patch.dict(
         os.environ,
         {

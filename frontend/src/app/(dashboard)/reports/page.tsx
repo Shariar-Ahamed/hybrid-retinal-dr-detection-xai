@@ -55,13 +55,17 @@ export default function ReportsPage() {
 
   useEffect(() => {
     if (!auth?.user) {
-      setPersistedScans([]);
       return;
     }
     const controller = new AbortController();
-    setLoadingPersisted(true);
-    fetchMyScans({ limit: 50 }, controller.signal)
-      .then((res) => setPersistedScans(res.items || []))
+    Promise.resolve()
+      .then(() => {
+        if (!controller.signal.aborted) setLoadingPersisted(true);
+        return fetchMyScans({ limit: 50 }, controller.signal);
+      })
+      .then((res) => {
+        if (!controller.signal.aborted) setPersistedScans(res.items || []);
+      })
       .catch(() => {
         if (!controller.signal.aborted) setPersistedScans([]);
       })
@@ -74,8 +78,9 @@ export default function ReportsPage() {
   const reportRows = useMemo<ClinicalReportRow[]>(() => {
     const rows: ClinicalReportRow[] = [];
     const seenIds = new Set<string>();
+    const activeScans = auth?.user ? persistedScans : [];
 
-    for (const scan of persistedScans) {
+    for (const scan of activeScans) {
       if (!scan.latest_analysis_id) continue;
       const aid = String(scan.latest_analysis_id);
       seenIds.add(aid);
@@ -121,7 +126,7 @@ export default function ReportsPage() {
     }
 
     return rows;
-  }, [persistedScans, realSessionAnalyses]);
+  }, [auth?.user, persistedScans, realSessionAnalyses]);
 
   const handleDownloadPdf = async (row: ClinicalReportRow) => {
     if (downloadingId) return;

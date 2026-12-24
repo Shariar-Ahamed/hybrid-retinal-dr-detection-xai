@@ -71,6 +71,12 @@ def create_db_engine(database_url: str, settings: Settings) -> Engine:
             engine_kwargs["poolclass"] = StaticPool
     else:
         connect_timeout = max(int(settings.db_connect_timeout_seconds), 15)
+        connect_args: Dict[str, Any] = {
+            "connect_timeout": connect_timeout,
+            "prepare_threshold": None,
+        }
+        if settings.db_sslmode and "sslmode=" not in normalized.lower():
+            connect_args["sslmode"] = settings.db_sslmode.strip()
         engine_kwargs.update(
             {
                 "pool_size": settings.db_pool_size,
@@ -80,10 +86,7 @@ def create_db_engine(database_url: str, settings: Settings) -> Engine:
                 "pool_pre_ping": True,
                 # Disable psycopg3 automatic prepared statements so PgBouncer /
                 # Supabase / Neon transaction poolers never fail on _pg3_* collisions.
-                "connect_args": {
-                    "connect_timeout": connect_timeout,
-                    "prepare_threshold": None,
-                },
+                "connect_args": connect_args,
             }
         )
 

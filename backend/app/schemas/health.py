@@ -25,6 +25,23 @@ class DeviceHealthStatus(BaseModel):
     device_name: str
 
 
+class DatabaseHealthStatus(BaseModel):
+    """Sanitized database connectivity status (never exposes URLs or credentials)."""
+
+    configured: bool
+    connected: bool
+    status: Literal["connected", "unconfigured", "unreachable"]
+
+
+class StorageHealthStatus(BaseModel):
+    """Sanitized private storage readiness & durability status (never exposes paths)."""
+
+    backend: str
+    ready: bool
+    durable: bool
+    status: str
+
+
 class HealthResponse(BaseModel):
     """Top-level response payload for GET /api/v1/health."""
 
@@ -35,3 +52,5 @@ class HealthResponse(BaseModel):
     timestamp: str
     model: ModelHealthStatus
     device: DeviceHealthStatus
+    database: Optional[DatabaseHealthStatus] = None
+    storage: Optional[StorageHealthStatus] = None

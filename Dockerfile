@@ -35,5 +35,6 @@ RUN mkdir -p /home/user/app/backend/storage/private
 
 EXPOSE 7860
 
-# Run Alembic migrations safely when DATABASE_URL is provided, then start Uvicorn
-CMD ["sh", "-c", "if [ -n \"$DATABASE_URL\" ]; then python -m alembic -c backend/alembic.ini upgrade head; fi && exec uvicorn backend.app.main:app --host 0.0.0.0 --port ${PORT:-7860}"]
+# Start Uvicorn on Hugging Face Spaces port 7860.
+# Database migrations must be executed explicitly by an operator before deployment (never blindly on container restart).
+CMD ["uvicorn", "backend.app.main:app", "--host", "0.0.0.0", "--port", "7860"]

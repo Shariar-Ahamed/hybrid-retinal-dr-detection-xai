@@ -1,9 +1,9 @@
 """Application configuration loaded from environment variables."""
 
 from functools import lru_cache
+import json
 import os
 from pathlib import Path
-import json
 import secrets
 from typing import Annotated, List, Literal, Optional, Union
 from urllib.parse import urlsplit, urlunsplit
@@ -113,6 +113,7 @@ class Settings(BaseSettings):
     db_pool_timeout_seconds: int = Field(default=30, ge=1, le=120)
     db_pool_recycle_seconds: int = Field(default=1800, ge=60, le=86400)
     db_connect_timeout_seconds: int = Field(default=10, ge=1, le=60)
+    db_sslmode: Optional[str] = Field(default=None)
     db_echo: bool = Field(default=False)
     db_auto_init_on_startup: bool = Field(default=False)
 
@@ -187,22 +188,27 @@ class Settings(BaseSettings):
     @classmethod
     def _parse_cors_origins(cls, value: Union[str, List[str]]) -> List[str]:
         if isinstance(value, str):
-            stripped = value.strip()
-            if stripped.startswith("["):
-                try:
-                    parsed = json.loads(stripped)
-                    if isinstance(parsed, list):
-                        return [str(origin).strip() for origin in parsed if str(origin).strip()]
-                except Exception:
-                    pass
-            return [origin.strip() for origin in stripped.split(",") if origin.strip()]
-        return value
+            raw = value.strip()
+            if raw.startswith("["):
+                parsed = json.loads(raw)
+                if not isinstance(parsed, list):
+                    raise ValueError("CORS_ORIGINS JSON must be a list of origin strings.")
+                origins = [str(origin).strip() for origin in parsed if str(origin).strip()]
+            else:
+                origins = [origin.strip() for origin in raw.split(",") if origin.strip()]
+        else:
+            origins = [str(origin).strip() for origin in value if str(origin).strip()]
+        if any(origin == "*" for origin in origins):
+            raise ValueError("Wildcard '*' CORS origin is forbidden when allow_credentials=True.")
+        return origins
 
     @model_validator(mode="after")
     def _enforce_huggingface_cpu_safeguard(self) -> "Settings":
         # ZeroGPU / CPU Spaces safeguard: avoid probing CUDA during lifespan startup inside HF Spaces
         if os.environ.get("SPACE_ID") and self.device == "auto":
             self.device = "cpu"
+        if self.auth_cookie_samesite == "none" and not self.effective_cookie_secure:
+            raise ValueError("AUTH_COOKIE_SAMESITE='none' requires AUTH_COOKIE_SECURE=true.")
         return self
 
 

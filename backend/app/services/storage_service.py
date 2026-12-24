@@ -218,3 +218,147 @@ def build_storage_service(settings: Settings) -> StorageBackend:
             region=settings.s3_region,
         )
     return LocalPrivateStorage(root_dir=settings.private_storage_dir)
+
+
+@dataclass(frozen=True)
+class StorageReadinessStatus:
+    """Sanitized storage readiness & durability report (never exposes absolute paths)."""
+
+    backend: str
+    ready: bool
+    durable: bool
+    status: str
+    message: str
+
+
+def _is_public_static_path(path: Path) -> bool:
+    posix = path.as_posix().lower()
+    return any(
+        marker in posix
+        for marker in ("/frontend/public", "/.next/", "/static/", "/public/")
+    )
+
+
+def _extract_persistent_mount_root(path: Path) -> Optional[Path]:
+    """Return the `/data` mount root if `path` resides under `/data`, else None."""
+    posix = path.as_posix()
+    if posix == "/data" or posix.startswith("/data/"):
+        return Path("/data")
+    if ":/data/" in posix or posix.endswith(":/data"):
+        idx = posix.lower().index(":/data")
+        drive_prefix = posix[: idx + 2]
+        return Path(f"{drive_prefix}data")
+    return None
+
+
+def is_persistent_mount_active(mount_root: Path) -> bool:
+    """
+    Verify that `mount_root` exists as an actual mounted filesystem, not merely an ordinary directory.
+
+    On POSIX containers (Hugging Face Spaces), `/data` is only durable when attached as a mount point
+    (`os.path.ismount(mount_root)` or `st_dev` differs from `/`).
+    """
+    if not mount_root.exists() or not mount_root.is_dir():
+        return False
+    if os.path.ismount(mount_root):
+        return True
+    try:
+        parent = mount_root.parent
+        if parent.exists():
+            return mount_root.stat().st_dev != parent.stat().st_dev
+    except OSError:
+        return False
+    return False
+
+
+def _probe_directory_writable(directory: Path) -> bool:
+    """Safely verify directory creation and write/unlink permissions without touching patient files."""
+    try:
+        directory.mkdir(parents=True, exist_ok=True)
+        probe = directory / f".write_probe_{uuid.uuid4().hex}"
+        with open(probe, "wb") as handle:
+            handle.write(b"ok")
+        probe.unlink()
+        return True
+    except OSError:
+        return False
+
+
+def verify_storage_readiness(
+    settings: Settings,
+    *,
+    require_persistent_mount: bool = False,
+) -> StorageReadinessStatus:
+    """
+    Evaluate storage backend readiness and durability without leaking internal paths or secrets.
+    """
+    if settings.storage_backend == "s3_private":
+        return StorageReadinessStatus(
+            backend="s3_private",
+            ready=False,
+            durable=False,
+            status="unsupported_s3_placeholder",
+            message="S3 private storage adapter is not implemented; S3PrivateStoragePlaceholder cannot be used in production.",
+        )
+
+    target_dir = settings.private_storage_dir
+    if _is_public_static_path(target_dir):
+        return StorageReadinessStatus(
+            backend="local_private",
+            ready=False,
+            durable=False,
+            status="unsafe_public_path",
+            message="PRIVATE_STORAGE_DIR must not reside inside a public or static web directory.",
+        )
+
+    mount_root = _extract_persistent_mount_root(target_dir)
+    if require_persistent_mount:
+        if mount_root is None:
+            return StorageReadinessStatus(
+                backend="local_private",
+                ready=False,
+                durable=False,
+                status="invalid_production_path",
+                message="Production PRIVATE_STORAGE_DIR must be located under persistent mount /data (e.g., /data/predictrx/private).",
+            )
+        if not is_persistent_mount_active(mount_root):
+            return StorageReadinessStatus(
+                backend="local_private",
+                ready=False,
+                durable=False,
+                status="missing_persistent_mount",
+                message="Persistent mount /data is not attached or not mounted; refusing ephemeral container storage in production.",
+            )
+        if not _probe_directory_writable(target_dir):
+            return StorageReadinessStatus(
+                backend="local_private",
+                ready=False,
+                durable=False,
+                status="not_writable",
+                message="Configured persistent storage directory is not writable by the runtime user.",
+            )
+        return StorageReadinessStatus(
+            backend="local_private",
+            ready=True,
+            durable=True,
+            status="ready_persistent",
+            message="Persistent private storage mount /data verified and writable.",
+        )
+
+    # Local development / test / staging ephemeral path
+    if not _probe_directory_writable(target_dir):
+        return StorageReadinessStatus(
+            backend="local_private",
+            ready=False,
+            durable=False,
+            status="not_writable",
+            message="Configured local private storage directory is not writable.",
+        )
+    is_mounted = mount_root is not None and is_persistent_mount_active(mount_root)
+    return StorageReadinessStatus(
+        backend="local_private",
+        ready=True,
+        durable=is_mounted,
+        status="ready_persistent" if is_mounted else "ready_ephemeral",
+        message="Local private storage verified writable.",
+    )

@@ -94,7 +94,17 @@ export default function AnalyzePage() {
   const user = auth?.user ?? null;
 
   const abortControllerRef = useRef<AbortController | null>(null);
+  const stageTimerRef = useRef<ReturnType<typeof globalThis.setTimeout> | null>(null);
   const submittingLockRef = useRef(false);
+
+  useEffect(() => {
+    return () => {
+      if (stageTimerRef.current !== null) {
+        globalThis.clearTimeout(stageTimerRef.current);
+        stageTimerRef.current = null;
+      }
+    };
+  }, []);
   const idempotencyKeyRef = useRef<string>(generateIdempotencyKey());
 
   const [backendHealth, setBackendHealth] = useState<HealthResponse | null>(null);
@@ -403,9 +413,14 @@ export default function AnalyzePage() {
     const controller = new AbortController();
     abortControllerRef.current = controller;
 
+    if (stageTimerRef.current !== null) {
+      globalThis.clearTimeout(stageTimerRef.current);
+    }
     const stageTimer = globalThis.setTimeout(() => {
+      stageTimerRef.current = null;
       setPhase((prev) => (prev === "submitting" ? "analyzing" : prev));
     }, 250);
+    stageTimerRef.current = stageTimer;
 
     try {
       const parsedGrade =
@@ -483,6 +498,9 @@ export default function AnalyzePage() {
       );
     } finally {
       globalThis.clearTimeout(stageTimer);
+      if (stageTimerRef.current === stageTimer) {
+        stageTimerRef.current = null;
+      }
       submittingLockRef.current = false;
     }
   };

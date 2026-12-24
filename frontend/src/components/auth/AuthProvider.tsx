@@ -67,14 +67,14 @@ async function resolveSessionSnapshot(
     }
 
     if (err instanceof ApiClientError && err.status === 401) {
+      // Cross-site deployments (Vercel <-> Hugging Face Spaces) cannot read .hf.space cookies via document.cookie;
+      // refreshAuthSession falls back to GET /auth/csrf when readCsrfCookie() returns null.
       const cookieCsrf = readCsrfCookie();
-      if (cookieCsrf) {
-        try {
-          const refreshed = await refreshAuthSession(cookieCsrf, signal);
-          return { user: refreshed.user, csrfToken: refreshed.csrf_token };
-        } catch {
-          // Fall through cleanly to unauthenticated state.
-        }
+      try {
+        const refreshed = await refreshAuthSession(cookieCsrf, signal);
+        return { user: refreshed.user, csrfToken: refreshed.csrf_token };
+      } catch {
+        // Fall through cleanly to unauthenticated state.
       }
     }
 

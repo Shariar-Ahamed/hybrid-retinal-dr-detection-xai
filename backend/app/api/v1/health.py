@@ -4,12 +4,16 @@ from datetime import datetime, timezone
 from fastapi import APIRouter, Request
 
 from backend.app.core.config import Settings, get_settings
+from backend.app.db.session import resolve_db_manager
 from backend.app.schemas.health import (
+    DatabaseHealthStatus,
     DeviceHealthStatus,
     HealthResponse,
     ModelHealthStatus,
+    StorageHealthStatus,
 )
 from backend.app.services.model_service import ModelService
+from backend.app.services.storage_service import verify_storage_readiness
 
 
 router = APIRouter(tags=["health"])
@@ -40,7 +44,46 @@ def health_check(request: Request) -> HealthResponse:
     model_status = model_service.get_status(settings.default_model_variant)
     device_info = model_service.get_device_info()
 
-    overall_status = "ok" if model_status.ready else "degraded"
+    db_manager = resolve_db_manager(request)
+    if not db_manager.configured:
+        db_health = DatabaseHealthStatus(
+            configured=False,
+            connected=False,
+            status="unconfigured",
+        )
+    else:
+        connected = db_manager.is_healthy()
+        db_health = DatabaseHealthStatus(
+            configured=True,
+            connected=connected,
+            status="connected" if connected else "unreachable",
+        )
+
+    storage_readiness = verify_storage_readiness(
+        settings,
+        require_persistent_mount=(settings.environment == "production"),
+    )
+    storage_health = StorageHealthStatus(
+        backend=storage_readiness.backend,
+        ready=storage_readiness.ready,
+        durable=storage_readiness.durable,
+        status=storage_readiness.status,
+    )
+
+    storage_ok = (
+        storage_health.ready and storage_health.durable
+        if settings.environment == "production"
+        else storage_health.ready
+    )
+    overall_status = (
+        "ok"
+        if (
+            model_status.ready
+            and (not db_health.configured or db_health.connected)
+            and storage_ok
+        )
+        else "degraded"
+    )
 
     return HealthResponse(
         status=overall_status,
@@ -58,4 +101,6 @@ def health_check(request: Request) -> HealthResponse:
             error=model_status.error,
         ),
         device=DeviceHealthStatus(**device_info),
+        database=db_health,
+        storage=storage_health,
     )

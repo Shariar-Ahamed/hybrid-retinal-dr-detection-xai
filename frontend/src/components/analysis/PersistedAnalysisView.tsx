@@ -7,6 +7,7 @@ import {
   BookOpen,
   Clock,
   ExternalLink,
+  FileDown,
   FileText,
   ImageOff,
   Loader2,
@@ -24,7 +25,10 @@ import { StageIndicator } from "@/components/ui/StageIndicator";
 import { ICDR_STAGES } from "@/constants/icdr";
 import { queryClinicalRag } from "@/lib/api/analysis";
 import { ApiClientError } from "@/lib/api/client";
-import { buildAuthorizedBinaryUrl } from "@/lib/api/scans";
+import {
+  buildAuthorizedBinaryUrl,
+  downloadPersistedAnalysisPdf,
+} from "@/lib/api/scans";
 import type {
   ClinicalRagQueryResponse,
   PersistedAnalysisDetailResponse,
@@ -46,6 +50,26 @@ export function PersistedAnalysisView({
   const [followUpError, setFollowUpError] = useState<string | null>(null);
   const [followUpResponse, setFollowUpResponse] =
     useState<ClinicalRagQueryResponse | null>(null);
+  const [pdfLoading, setPdfLoading] = useState(false);
+  const [pdfError, setPdfError] = useState<string | null>(null);
+
+  const handleDownloadPdf = async () => {
+    if (pdfLoading) return;
+    setPdfError(null);
+    setPdfLoading(true);
+    try {
+      await downloadPersistedAnalysisPdf(
+        String(detail.analysis_id),
+        `${detail.analysis_ref}_Clinical_Report.pdf`
+      );
+    } catch (err) {
+      setPdfError(
+        err instanceof Error ? err.message : "Unable to download PDF report."
+      );
+    } finally {
+      setPdfLoading(false);
+    }
+  };
 
   const heatmapArtifact = detail.artifacts.find(
     (a) => a.artifact_type === "gradcam_heatmap"
@@ -151,11 +175,33 @@ export function PersistedAnalysisView({
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           Back to Screening History
         </Link>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Badge tone="primary">{detail.scan.scan_ref}</Badge>
           <Badge tone="success">{detail.analysis_ref}</Badge>
+          <Button
+            variant="primary"
+            size="sm"
+            onClick={handleDownloadPdf}
+            disabled={pdfLoading}
+          >
+            {pdfLoading ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+            ) : (
+              <FileDown className="h-3.5 w-3.5" aria-hidden="true" />
+            )}
+            Download Clinical PDF
+          </Button>
         </div>
       </div>
+
+      {pdfError && (
+        <div
+          role="alert"
+          className="rounded-xl border border-[#FECACA] bg-[#FEF2F2] px-4 py-2.5 text-xs text-[#991B1B]"
+        >
+          {pdfError}
+        </div>
+      )}
 
       <PageHeader
         title={`Persisted Screening — ${detail.analysis_ref}`}

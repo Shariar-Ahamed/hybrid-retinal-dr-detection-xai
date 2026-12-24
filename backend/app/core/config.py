@@ -3,12 +3,13 @@
 from functools import lru_cache
 import os
 from pathlib import Path
+import json
 import secrets
-from typing import List, Literal, Optional, Union
+from typing import Annotated, List, Literal, Optional, Union
 from urllib.parse import urlsplit, urlunsplit
 
 from pydantic import Field, SecretStr, field_validator, model_validator
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -93,14 +94,17 @@ class Settings(BaseSettings):
     s3_private_bucket: Optional[str] = Field(default=None)
     s3_region: Optional[str] = Field(default=None)
 
-    cors_origins: List[str] = Field(
+    cors_origins: Annotated[List[str], NoDecode] = Field(
         default_factory=lambda: [
             "http://localhost:3000",
             "http://127.0.0.1:3000",
             "http://localhost:8501",
             "http://127.0.0.1:8501",
+            "https://hybrid-retinal-dr-detection-xai.vercel.app",
+            "https://xai.shariarahamed.com",
         ]
     )
+    cors_origin_regex: Optional[str] = Field(default=r"^https://.*\.vercel\.app$")
 
     # PostgreSQL database configuration
     database_url: Optional[SecretStr] = Field(default=None, exclude=True)
@@ -155,6 +159,14 @@ class Settings(BaseSettings):
             return self.auth_cookie_secure
         return self.environment == "production"
 
+    @property
+    def effective_cookie_samesite(self) -> Literal["lax", "strict", "none"]:
+        if "auth_cookie_samesite" in self.model_fields_set:
+            return self.auth_cookie_samesite
+        if self.environment == "production":
+            return "none"
+        return self.auth_cookie_samesite
+
     @field_validator(
         "model_dir",
         "clinical_guidelines_dir",
@@ -175,7 +187,15 @@ class Settings(BaseSettings):
     @classmethod
     def _parse_cors_origins(cls, value: Union[str, List[str]]) -> List[str]:
         if isinstance(value, str):
-            return [origin.strip() for origin in value.split(",") if origin.strip()]
+            stripped = value.strip()
+            if stripped.startswith("["):
+                try:
+                    parsed = json.loads(stripped)
+                    if isinstance(parsed, list):
+                        return [str(origin).strip() for origin in parsed if str(origin).strip()]
+                except Exception:
+                    pass
+            return [origin.strip() for origin in stripped.split(",") if origin.strip()]
         return value
 
     @model_validator(mode="after")

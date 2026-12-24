@@ -7,6 +7,7 @@ import base64
 from dataclasses import dataclass
 from datetime import datetime, timezone
 import hashlib
+import logging
 import os
 from pathlib import Path, PurePosixPath
 import re
@@ -14,6 +15,8 @@ from typing import Optional
 import uuid
 
 from backend.app.core.config import Settings
+
+logger = logging.getLogger(__name__)
 
 
 class StorageError(RuntimeError):
@@ -112,7 +115,15 @@ class LocalPrivateStorage(StorageBackend):
 
     def __init__(self, root_dir: Path) -> None:
         self.root_dir = root_dir.resolve()
-        self.root_dir.mkdir(parents=True, exist_ok=True)
+        try:
+            self.root_dir.mkdir(parents=True, exist_ok=True)
+        except OSError:
+            # Never crash API startup if a configured persistent mount (e.g., /data)
+            # is not yet attached or writable by a non-root container user;
+            # GET /api/v1/health and put_bytes() will surface the storage error safely.
+            logger.warning(
+                "Private storage directory is not currently creatable/writable; deferring creation until write."
+            )
 
     def _resolve_safe_path(self, storage_key: str) -> Path:
         if not storage_key or "\x00" in storage_key or storage_key.startswith(("/", "\\")):

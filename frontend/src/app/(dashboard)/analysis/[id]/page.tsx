@@ -18,6 +18,7 @@ import {
   SlidersHorizontal,
   UserCheck,
 } from "lucide-react";
+import { CarotidMarkerCard } from "@/components/analysis/CarotidMarkerCard";
 import { PersistedAnalysisView } from "@/components/analysis/PersistedAnalysisView";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
@@ -398,6 +399,11 @@ function RealAnalysisResultView({ entry }: { entry: StoredRealAnalysis }) {
           </div>
         </Card>
       </div>
+
+      <CarotidMarkerCard
+        imageUrl={context.imagePreviewUrl}
+        fileName={context.fileName}
+      />
 
       {/* 2. Warnings + Session-only Clinician Review */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">

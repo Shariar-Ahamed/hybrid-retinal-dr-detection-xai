@@ -1,0 +1,52 @@
+{
+ "backbone": "efficientnet_b0",
+ "size": 384,
+ "image_only": {
+  "cols": [
+   "z"
+  ],
+  "mean": [
+   1.474967360496521
+  ],
+  "sd": [
+   1.5873690843582153
+  ],
+  "coef": [
+   1.358540210163146
+  ],
+  "intercept": 0.9723957877701411,
+  "threshold": 0.5674992523658001
+ },
+ "test_results": {
+  "age + sex only": {
+   "patients": 411,
+   "AUC": 0.833,
+   "low": 0.791,
+   "high": 0.872,
+   "sensitivity": 0.806,
+   "specificity": 0.729
+  },
+  "image only": {
+   "patients": 411,
+   "AUC": 0.785,
+   "low": 0.737,
+   "high": 0.831,
+   "sensitivity": 0.809,
+   "specificity": 0.617
+  },
+  "image + age + sex": {
+   "patients": 411,
+   "AUC": 0.833,
+   "low": 0.79,
+   "high": 0.871,
+   "sensitivity": 0.806,
+   "specificity": 0.729
+  }
+ },
+ "gain_over_age_sex": [
+  -0.0002569373072971448,
+  -0.002230087665239472,
+  0.0017041131236816746
+ ],
+ "dataset": "China-Fundus-CIMT (doi:10.6084/m9.figshare.27907056)"
+}

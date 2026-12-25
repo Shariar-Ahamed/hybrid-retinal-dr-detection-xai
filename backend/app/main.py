@@ -10,6 +10,7 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from backend.app.api.v1.analysis import router as analysis_router
 from backend.app.api.v1.auth import router as auth_router
+from backend.app.api.v1.carotid import router as carotid_router
 from backend.app.api.v1.clinical_rag import router as clinical_rag_router
 from backend.app.api.v1.health import router as health_router
 from backend.app.api.v1.patients import router as patients_router
@@ -207,6 +208,7 @@ def create_app(custom_settings: Optional[Settings] = None) -> FastAPI:
     application.include_router(visual_rag_router, prefix=settings.api_v1_prefix)
     application.include_router(analysis_router, prefix=settings.api_v1_prefix)
     application.include_router(reports_router, prefix=settings.api_v1_prefix)
+    application.include_router(carotid_router, prefix=settings.api_v1_prefix)
 
     @application.get("/", tags=["root"])
     def root():

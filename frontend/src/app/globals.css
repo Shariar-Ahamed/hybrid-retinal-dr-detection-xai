@@ -24,26 +24,38 @@
   --color-warning: var(--color-warning);
   --color-danger: var(--color-danger);
   --color-muted: var(--color-muted);
-  --font-sans: var(--font-plus-jakarta), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, monospace;
+  --font-sans: var(--font-poppins), ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono: var(--font-poppins), ui-sans-serif, system-ui, -apple-system, sans-serif;
 }
 
 html {
   scroll-behavior: smooth;
+  font-family: var(--font-poppins), ui-sans-serif, system-ui, -apple-system, sans-serif;
 }
 
 body {
   background-color: var(--color-background);
   color: var(--color-secondary);
-  font-family: var(--font-sans);
+  font-family: var(--font-poppins), ui-sans-serif, system-ui, -apple-system, sans-serif;
+  text-rendering: optimizeLegibility;
   overflow-x: hidden;
 }
 
-/* Clean focus styling: suppress harsh browser rectangles on form controls while preserving keyboard access */
 @layer base {
+  h1,
+  h2,
+  h3 {
+    letter-spacing: -0.015em;
+  }
+
+  .font-mono {
+    font-variant-numeric: tabular-nums;
+  }
+
   input,
   textarea,
   select {
+    font-family: inherit;
     outline: none;
   }
 

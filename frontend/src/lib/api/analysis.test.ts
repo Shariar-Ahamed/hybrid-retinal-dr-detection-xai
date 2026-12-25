@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiConfigurationError, buildApiUrl, getApiBaseUrl } from "@/lib/api/config";
+import { apiRequestJson } from "@/lib/api/client";
 import {
   buildUnifiedAnalysisFormData,
   fetchBackendHealth,
@@ -319,5 +320,62 @@ describe("PredictRX API client & config", () => {
     expect(url).toBe("http://localhost:8000/api/v1/clinical-rag/query");
     expect(init.headers).toEqual({ "Content-Type": "application/json" });
     expect(init.method).toBe("POST");
+  });
+
+  it("silently refreshes expired access session on 401 and retries once", async () => {
+    let profileCalls = 0;
+    const fetchMock = vi.fn().mockImplementation((input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.endsWith("/api/v1/auth/csrf")) {
+        return Promise.resolve(
+          new Response(JSON.stringify({ csrf_token: "csrf-fresh" }), {
+            status: 200,
+            headers: { "Content-Type": "application/json" },
+          })
+        );
+      }
+      if (url.endsWith("/api/v1/auth/refresh")) {
+        return Promise.resolve(
+          new Response(JSON.stringify({ csrf_token: "csrf-rotated" }), {
+            status: 200,
+            headers: { "Content-Type": "application/json" },
+          })
+        );
+      }
+      if (url.endsWith("/api/v1/patients/me/profile")) {
+        profileCalls += 1;
+        if (profileCalls === 1) {
+          return Promise.resolve(
+            new Response(
+              JSON.stringify({
+                detail: {
+                  code: "authentication_required",
+                  message: "Authentication credentials were not provided.",
+                },
+              }),
+              { status: 401, headers: { "Content-Type": "application/json" } }
+            )
+          );
+        }
+        return Promise.resolve(
+          new Response(JSON.stringify({ id: "pat-1", full_name: "Shariar" }), {
+            status: 200,
+            headers: { "Content-Type": "application/json" },
+          })
+        );
+      }
+      return Promise.reject(new Error(`Unexpected URL: ${url}`));
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const res = await apiRequestJson<{ id: string }>("/api/v1/patients/me/profile", {
+      method: "GET",
+      credentials: "include",
+    });
+    expect(res.id).toBe("pat-1");
+    expect(profileCalls).toBe(2);
+    expect(fetchMock.mock.calls.some(([u]) => String(u).endsWith("/api/v1/auth/refresh"))).toBe(
+      true
+    );
   });
 });

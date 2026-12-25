@@ -48,7 +48,7 @@ export function Input({
           id={inputId}
           aria-invalid={error ? true : undefined}
           aria-describedby={error || hint ? feedbackId : undefined}
-          className={`w-full h-10 px-3 bg-transparent text-sm text-[#0F172A] placeholder:text-[#64748B] focus:outline-none disabled:opacity-50 ${className}`}
+          className={`w-full h-10 px-3 bg-transparent text-sm text-[#0F172A] placeholder:text-[#64748B] outline-none focus:outline-none focus-visible:outline-none disabled:opacity-50 ${className}`}
           {...props}
         />
         {rightAddon && (

@@ -30,12 +30,32 @@ import { ICDR_STAGES } from "@/constants/icdr";
 import { fetchBackendHealth } from "@/lib/api/analysis";
 import { ApiClientError } from "@/lib/api/client";
 import { fetchMyScans } from "@/lib/api/scans";
-import type { HealthResponse } from "@/lib/api/types";
-import {
-  useRealAnalyses,
-  type StoredRealAnalysis,
-} from "@/lib/real-analysis-store";
+import type { HealthResponse, ScanSummaryItem } from "@/lib/api/types";
+import { useRealAnalyses } from "@/lib/real-analysis-store";
 import { DASHBOARD_QUICK_ACTIONS } from "@/mock-data/dashboard";
+import type { IcdrGrade } from "@/types/retinal";
+
+interface DashboardRecordRow {
+  id: string;
+  refLabel: string;
+  href: string;
+  fileName: string;
+  eyeSide: string;
+  patientRef: string;
+  grade: IcdrGrade;
+  gradeLabel: string;
+  confidencePct: number;
+  needsReview: boolean;
+  statusTone: "success" | "warning";
+  statusLabel: string;
+  sourceBadge: "Persisted" | "Session";
+  timingOrDate: string;
+}
+
+function toValidGrade(grade: number | null | undefined): IcdrGrade {
+  if (grade === 1 || grade === 2 || grade === 3 || grade === 4) return grade;
+  return 0;
+}
 
 function DashboardContent() {
   const auth = useOptionalAuth();
@@ -45,6 +65,7 @@ function DashboardContent() {
   const [healthError, setHealthError] = useState<string | null>(null);
   const [healthLoading, setHealthLoading] = useState(true);
   const [persistedScanCount, setPersistedScanCount] = useState<number | null>(null);
+  const [persistedScans, setPersistedScans] = useState<ScanSummaryItem[]>([]);
 
   const [search, setSearch] = useState("");
   const [stageFilter, setStageFilter] = useState("ALL");
@@ -79,6 +100,7 @@ function DashboardContent() {
     fetchMyScans({ limit: 50 }, controller.signal)
       .then((res) => {
         if (!controller.signal.aborted) {
+          setPersistedScans(res.items || []);
           setPersistedScanCount(
             typeof res.total === "number" ? res.total : res.items.length
           );
@@ -86,6 +108,7 @@ function DashboardContent() {
       })
       .catch(() => {
         if (!controller.signal.aborted) {
+          setPersistedScans([]);
           setPersistedScanCount(null);
         }
       });
@@ -103,49 +126,119 @@ function DashboardContent() {
     []
   );
 
-  const sessionPendingCount = realAnalyses.filter(
-    (a) => a.localReviewStatus === "Pending Review"
-  ).length;
-  const sessionHighRiskCount = realAnalyses.filter(
-    (a) => a.response.analysis.prediction.predicted_grade >= 3
-  ).length;
+  const visiblePersistedScanCount = auth?.user ? persistedScanCount : null;
+
+  // Combine persisted PostgreSQL records and unsynced current-session runs cleanly without double-counting.
+  const combinedRecords = useMemo<DashboardRecordRow[]>(() => {
+    const activeScans = auth?.user ? persistedScans : [];
+    const seenAnalysisIds = new Set<string>();
+    const rows: DashboardRecordRow[] = [];
+
+    for (const item of realAnalyses) {
+      const pred = item.response.analysis.prediction;
+      if (item.response.persisted_analysis_id) {
+        seenAnalysisIds.add(String(item.response.persisted_analysis_id));
+      }
+      const isPersisted = Boolean(
+        item.response.persisted_analysis_id || item.response.scan_ref
+      );
+      rows.push({
+        id: item.id,
+        refLabel: item.response.analysis_ref || item.response.scan_ref || item.id,
+        href: `/analysis/${item.id}`,
+        fileName: item.context.fileName,
+        eyeSide: item.context.eyeSide,
+        patientRef:
+          item.context.patientId || item.response.patient_ref || "",
+        grade: pred.predicted_grade,
+        gradeLabel: pred.predicted_label,
+        confidencePct: pred.confidence_percentage,
+        needsReview:
+          item.localReviewStatus === "Pending Review" ||
+          pred.confidence_percentage < 70 ||
+          pred.predicted_grade >= 3,
+        statusTone: item.response.status === "partial" ? "warning" : "success",
+        statusLabel:
+          item.response.status === "partial" ? "Partial" : "Completed",
+        sourceBadge: isPersisted ? "Persisted" : "Session",
+        timingOrDate: `${item.response.processing_duration_ms.toFixed(0)} ms`,
+      });
+    }
+
+    for (const scan of activeScans) {
+      if (!scan.latest_analysis_id) continue;
+      const aid = String(scan.latest_analysis_id);
+      if (seenAnalysisIds.has(aid)) continue;
+      seenAnalysisIds.add(aid);
+
+      const grade = toValidGrade(scan.predicted_grade);
+      const confidence =
+        typeof scan.confidence_percentage === "number"
+          ? scan.confidence_percentage
+          : 0;
+
+      rows.push({
+        id: aid,
+        refLabel: scan.latest_analysis_ref || scan.scan_ref,
+        href: `/analysis/${aid}`,
+        fileName: scan.original_filename,
+        eyeSide: scan.eye_side || "OD",
+        patientRef: scan.patient_ref,
+        grade,
+        gradeLabel: scan.predicted_label || ICDR_STAGES[grade].shortName,
+        confidencePct: confidence,
+        needsReview: confidence < 70 || grade >= 3,
+        statusTone:
+          scan.latest_analysis_status === "partial" ? "warning" : "success",
+        statusLabel:
+          scan.latest_analysis_status === "partial" ? "Partial" : "Completed",
+        sourceBadge: "Persisted",
+        timingOrDate: scan.uploaded_at.slice(0, 10),
+      });
+    }
+
+    return rows;
+  }, [auth?.user, persistedScans, realAnalyses]);
+
+  const pendingReviewCount = combinedRecords.filter((r) => r.needsReview).length;
+  const highRiskCount = combinedRecords.filter((r) => r.grade >= 3).length;
 
   const gradeDistribution = useMemo(
     () =>
       ICDR_STAGES.map((stage) => {
-        const count = realAnalyses.filter(
-          (a) => a.response.analysis.prediction.predicted_grade === stage.grade
+        const count = combinedRecords.filter(
+          (r) => r.grade === stage.grade
         ).length;
         const pct =
-          realAnalyses.length > 0 ? (count / realAnalyses.length) * 100 : 0;
+          combinedRecords.length > 0
+            ? (count / combinedRecords.length) * 100
+            : 0;
         return { stage, count, pct };
       }),
-    [realAnalyses]
+    [combinedRecords]
   );
 
   const filteredScans = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return realAnalyses.filter((item) => {
-      const pred = item.response.analysis.prediction;
+    return combinedRecords.filter((row) => {
       const matchesQuery =
         !q ||
-        item.id.toLowerCase().includes(q) ||
-        item.context.fileName.toLowerCase().includes(q) ||
-        (item.context.patientId || "").toLowerCase().includes(q) ||
-        (item.context.patientLabel || "").toLowerCase().includes(q);
+        row.refLabel.toLowerCase().includes(q) ||
+        row.fileName.toLowerCase().includes(q) ||
+        row.patientRef.toLowerCase().includes(q);
       const matchesStage =
-        stageFilter === "ALL" || String(pred.predicted_grade) === stageFilter;
+        stageFilter === "ALL" || String(row.grade) === stageFilter;
       return matchesQuery && matchesStage;
     });
-  }, [realAnalyses, search, stageFilter]);
+  }, [combinedRecords, search, stageFilter]);
 
-  const recentColumns: DataTableColumn<StoredRealAnalysis>[] = [
+  const recentColumns: DataTableColumn<DashboardRecordRow>[] = [
     {
       key: "id",
-      header: "Request ID",
+      header: "Analysis Ref",
       render: (row) => (
         <span className="font-mono text-xs font-bold text-[#2563EB]">
-          {row.id}
+          {row.refLabel}
         </span>
       ),
     },
@@ -154,7 +247,7 @@ function DashboardContent() {
       header: "Fundus File",
       render: (row) => (
         <span className="font-semibold text-[#0F172A] whitespace-nowrap">
-          {row.context.fileName}
+          {row.fileName}
         </span>
       ),
     },
@@ -163,42 +256,35 @@ function DashboardContent() {
       header: "Eye",
       render: (row) => (
         <span className="text-xs text-[#475569] whitespace-nowrap">
-          {row.context.eyeSide}
+          {row.eyeSide}
         </span>
       ),
     },
     {
       key: "stage",
       header: "Predicted DR Stage",
-      render: (row) => {
-        const grade = row.response.analysis.prediction.predicted_grade;
-        return (
-          <StageIndicator
-            grade={grade}
-            label={ICDR_STAGES[grade].shortName}
-            tone={ICDR_STAGES[grade].tone}
-          />
-        );
-      },
+      render: (row) => (
+        <StageIndicator
+          grade={row.grade}
+          label={ICDR_STAGES[row.grade].shortName}
+          tone={ICDR_STAGES[row.grade].tone}
+        />
+      ),
     },
     {
       key: "confidence",
       header: "Confidence",
       render: (row) => (
         <span className="font-mono text-xs font-semibold text-[#0F172A]">
-          {row.response.analysis.prediction.confidence_percentage.toFixed(1)}%
+          {row.confidencePct.toFixed(1)}%
         </span>
       ),
     },
     {
       key: "status",
-      header: "API Status",
+      header: "Status",
       render: (row) => (
-        <Badge
-          tone={row.response.status === "partial" ? "warning" : "success"}
-        >
-          {row.response.status === "partial" ? "Partial" : "Completed"}
-        </Badge>
+        <Badge tone={row.statusTone}>{row.statusLabel}</Badge>
       ),
     },
     {
@@ -206,7 +292,7 @@ function DashboardContent() {
       header: "Action",
       render: (row) => (
         <Link
-          href={`/analysis/${row.id}`}
+          href={row.href}
           className="inline-flex items-center gap-1 rounded-lg border border-[#E2E8F0] bg-white px-2.5 py-1 text-xs font-semibold text-[#0F172A] hover:border-[#2563EB] hover:text-[#2563EB]"
         >
           <Eye className="h-3.5 w-3.5" aria-hidden="true" />
@@ -216,7 +302,8 @@ function DashboardContent() {
     },
   ];
 
-  const visiblePersistedScanCount = auth?.user ? persistedScanCount : null;
+  const hasPersistedData =
+    visiblePersistedScanCount !== null && visiblePersistedScanCount > 0;
 
   return (
     <div className="space-y-6">
@@ -247,8 +334,8 @@ function DashboardContent() {
               </p>
             )}
             <p className="mt-1 text-sm text-[#475569]">
-              Monitor live FastAPI model health and review retinal analyses run
-              during this browser session.
+              Monitor live FastAPI model health, Railway PostgreSQL records, and
+              retinal screening analytics.
             </p>
           </div>
 
@@ -262,26 +349,30 @@ function DashboardContent() {
         </div>
       </Card>
 
-      {/* B. Session & Persistence Metrics (Strictly real session data — never fabricated DB counts) */}
+      {/* B. Unified Clinical & PostgreSQL Metrics */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         <StatCard
-          label="Session Analyses"
-          value={realAnalyses.length}
-          sublabel="Real API runs this session"
+          label={hasPersistedData ? "Total Analyses" : "Session Analyses"}
+          value={combinedRecords.length}
+          sublabel={
+            hasPersistedData
+              ? "PostgreSQL + active session runs"
+              : "Real API runs this session"
+          }
           accent="primary"
           icon={<ScanEye className="h-5 w-5" aria-hidden="true" />}
         />
         <StatCard
-          label="Session Pending Review"
-          value={sessionPendingCount}
-          sublabel="Unreviewed session scans"
+          label={hasPersistedData ? "HITL / Pending Review" : "Session Pending Review"}
+          value={pendingReviewCount}
+          sublabel="Flagged for clinician review"
           accent="warning"
           icon={<Clock className="h-5 w-5" aria-hidden="true" />}
         />
         <StatCard
-          label="Session VTDR (G3–G4)"
-          value={sessionHighRiskCount}
-          sublabel="High-severity flags this session"
+          label={hasPersistedData ? "VTDR Flags (G3–G4)" : "Session VTDR (G3–G4)"}
+          value={highRiskCount}
+          sublabel="High-severity DR detections"
           accent="danger"
           icon={<ShieldAlert className="h-5 w-5" aria-hidden="true" />}
         />
@@ -310,16 +401,20 @@ function DashboardContent() {
         />
       </div>
 
-      {/* C. Session ICDR Distribution & Live FastAPI Health Status */}
+      {/* C. ICDR Distribution & Live FastAPI Health Status */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <div className="lg:col-span-7">
           <DrDistributionChart
             bins={gradeDistribution}
-            title="Session Prediction Distribution (5-Stage ICDR)"
-            subtitle="Counts reflect actual FastAPI predictions executed in your current browser session"
+            title="5-Stage ICDR Prediction Distribution"
+            subtitle={
+              hasPersistedData
+                ? "Aggregated across your persisted Railway PostgreSQL scans and current session"
+                : "Counts reflect actual FastAPI predictions executed in your current browser session"
+            }
             badgeText={
-              realAnalyses.length > 0
-                ? `${realAnalyses.length} Session Scan${realAnalyses.length === 1 ? "" : "s"}`
+              combinedRecords.length > 0
+                ? `${combinedRecords.length} Scan${combinedRecords.length === 1 ? "" : "s"}`
                 : "No Scans Yet"
             }
           />
@@ -407,8 +502,9 @@ function DashboardContent() {
             </div>
 
             <p className="mt-4 pt-3 border-t border-[#E2E8F0] text-xs text-[#475569] leading-relaxed">
-              Live status reflects <code className="font-mono">GET /api/v1/health</code>.
-              Historical database analytics require a future backend persistence phase.
+              Live telemetry combines{" "}
+              <code className="font-mono">GET /api/v1/health</code> with
+              persisted Railway PostgreSQL scan analytics.
             </p>
           </Card>
         </div>
@@ -442,23 +538,23 @@ function DashboardContent() {
         ))}
       </div>
 
-      {/* D. Recent Session Analyses */}
+      {/* D. Recent Persisted & Session Analyses */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
         <div className="xl:col-span-8 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 className="text-base font-bold text-[#0F172A]">
-                Recent Session Analyses (Real FastAPI Outputs)
+                Recent Retinal Analyses
               </h2>
               <p className="text-xs text-[#475569]">
-                Actual predictions generated in your current browser session
+                Persisted Railway PostgreSQL records and current session predictions
               </p>
             </div>
             <Link
               href="/history"
               className="text-xs font-semibold text-[#2563EB] hover:underline"
             >
-              Session History →
+              Full Scan History →
             </Link>
           </div>
 
@@ -467,7 +563,7 @@ function DashboardContent() {
               <Input
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search Request ID or File Name..."
+                placeholder="Search Analysis Ref or File Name..."
                 leftAddon={<Search className="h-4 w-4" aria-hidden="true" />}
               />
             </div>
@@ -493,11 +589,11 @@ function DashboardContent() {
             rowKey={(row) => row.id}
             emptyState={
               <EmptyState
-                title="No live session analyses yet"
+                title="No retinal analyses yet"
                 description="Run a retinal scan on the Analyze page to display real ICDR predictions, Grad-CAM maps, Visual RAG matches, and Clinical RAG citations."
                 action={
                   <div className="flex gap-2">
-                    {realAnalyses.length > 0 && (
+                    {combinedRecords.length > 0 && (
                       <Button
                         variant="outline"
                         size="sm"
@@ -522,53 +618,51 @@ function DashboardContent() {
           />
         </div>
 
-        {/* E. Recent Session Activity */}
+        {/* E. Recent Activity Timeline */}
         <Card padding="md" className="xl:col-span-4">
           <div className="flex items-center justify-between gap-2 pb-3.5 mb-4 border-b border-[#E2E8F0]">
             <div className="flex items-center gap-2">
               <Activity className="h-4 w-4 text-[#2563EB]" aria-hidden="true" />
               <h2 className="text-base font-bold text-[#0F172A]">
-                Session Activity
+                Recent Activity
               </h2>
             </div>
-            <Badge tone="neutral">Live Session</Badge>
+            <Badge tone={hasPersistedData ? "success" : "neutral"}>
+              {hasPersistedData ? "DB + Live" : "Live Session"}
+            </Badge>
           </div>
 
-          {realAnalyses.length === 0 ? (
+          {combinedRecords.length === 0 ? (
             <p className="text-xs text-[#475569] leading-relaxed">
-              No analysis activity recorded in this session yet. Submit a
-              retinal fundus scan to track validation, inference, and retrieval
-              timings here.
+              No analysis activity recorded yet. Submit a retinal fundus scan to
+              track validation, inference, and retrieval results here.
             </p>
           ) : (
             <ol className="relative border-l border-[#E2E8F0] ml-2 space-y-4">
-              {realAnalyses.slice(0, 5).map((act) => {
-                const pred = act.response.analysis.prediction;
-                return (
-                  <li key={act.id} className="pl-5 relative">
-                    <span
-                      aria-hidden="true"
-                      className={`absolute -left-1.5 top-1.5 h-3 w-3 rounded-full border-2 border-white ${
-                        act.response.status === "partial"
-                          ? "bg-[#F59E0B]"
-                          : "bg-[#10B981]"
-                      }`}
-                    />
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-bold text-[#0F172A] truncate">
-                        {act.context.fileName}
-                      </span>
-                      <span className="font-mono text-[11px] text-[#475569] whitespace-nowrap">
-                        {act.response.processing_duration_ms.toFixed(0)} ms
-                      </span>
-                    </div>
-                    <p className="mt-0.5 text-xs text-[#475569] leading-relaxed">
-                      Grade {pred.predicted_grade} ({pred.predicted_label}) •{" "}
-                      {pred.confidence_percentage.toFixed(1)}%
-                    </p>
-                  </li>
-                );
-              })}
+              {combinedRecords.slice(0, 5).map((act) => (
+                <li key={act.id} className="pl-5 relative">
+                  <span
+                    aria-hidden="true"
+                    className={`absolute -left-1.5 top-1.5 h-3 w-3 rounded-full border-2 border-white ${
+                      act.statusTone === "warning"
+                        ? "bg-[#F59E0B]"
+                        : "bg-[#10B981]"
+                    }`}
+                  />
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-bold text-[#0F172A] truncate">
+                      {act.fileName}
+                    </span>
+                    <span className="font-mono text-[11px] text-[#475569] whitespace-nowrap">
+                      {act.timingOrDate}
+                    </span>
+                  </div>
+                  <p className="mt-0.5 text-xs text-[#475569] leading-relaxed">
+                    Grade {act.grade} ({act.gradeLabel}) •{" "}
+                    {act.confidencePct.toFixed(1)}%
+                  </p>
+                </li>
+              ))}
             </ol>
           )}
         </Card>

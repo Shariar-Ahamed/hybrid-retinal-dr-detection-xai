@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ApiConfigurationError, getApiBaseUrl } from "@/lib/api/config";
+import { ApiConfigurationError, buildApiUrl, getApiBaseUrl } from "@/lib/api/config";
 import {
   buildUnifiedAnalysisFormData,
   fetchBackendHealth,
@@ -166,6 +166,9 @@ describe("PredictRX API client & config", () => {
 
     vi.stubEnv("NEXT_PUBLIC_API_BASE_URL", "ftp://localhost:8000");
     expect(() => getApiBaseUrl()).toThrowError(ApiConfigurationError);
+
+    vi.stubEnv("NEXT_PUBLIC_API_BASE_URL", "https://shariar-ahamed-retinarag-api.hf.space/");
+    expect(buildApiUrl("/api/v1/auth/register")).toBe("/api/v1/auth/register");
   });
 
   it("builds FormData with exact backend field names and omits blank optional fields", () => {

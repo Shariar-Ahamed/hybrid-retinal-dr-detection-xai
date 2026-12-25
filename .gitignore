@@ -93,3 +93,7 @@ backend/data/visual_reference/
 
 # Local private medical scan and artifact storage
 backend/storage/
+
+# Temporary generated / secret scratch files
+temp_*
+temp/masuma-env-file/

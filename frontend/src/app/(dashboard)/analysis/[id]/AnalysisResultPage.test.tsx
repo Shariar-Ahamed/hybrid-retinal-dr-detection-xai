@@ -23,6 +23,11 @@ vi.mock("next/navigation", () => ({
   useParams: () => ({ id: mockRouteParams.id }),
 }));
 
+// Has its own test; it would otherwise consume this file's single-use fetch mock.
+vi.mock("@/components/analysis/CarotidMarkerCard", () => ({
+  CarotidMarkerCard: () => null,
+}));
+
 function buildResponse(
   overrides: Partial<UnifiedAnalysisResponse> = {}
 ): UnifiedAnalysisResponse {

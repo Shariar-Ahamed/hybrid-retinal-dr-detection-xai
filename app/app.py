@@ -209,7 +209,7 @@ def validate_retinal_fundus(image: Image.Image):
 
 
 # ----------------- CACHED MODEL & VECTOR DB LOADERS -----------------
-@st.cache_resource
+@st.cache_resource(max_entries=1)
 def load_trained_model(backbone: str = "efficientnet_b0"):
     weights_name = f"best_dr_model_{backbone}.pth"
     weights_path = base_dir / "models" / weights_name

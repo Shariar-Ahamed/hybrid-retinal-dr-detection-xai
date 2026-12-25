@@ -9,7 +9,7 @@ import React, {
   useState,
 } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { ApiClientError } from "@/lib/api/client";
+import { ApiClientError, subscribeCsrfToken } from "@/lib/api/client";
 import {
   fetchCurrentUser,
   loginWithPassword,
@@ -94,6 +94,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setCsrfToken(snapshot.csrfToken);
     setStatus(snapshot.user ? "authenticated" : "unauthenticated");
     return snapshot.user;
+  }, []);
+
+  useEffect(() => {
+    return subscribeCsrfToken((nextToken) => {
+      setCsrfToken(nextToken);
+    });
   }, []);
 
   useEffect(() => {

@@ -166,11 +166,28 @@ export interface ApiFetchOptions {
   timeoutMs?: number;
   signal?: AbortSignal;
   _skipAuthRefresh?: boolean;
+  _skipCsrfRetry?: boolean;
 }
 
 const CSRF_COOKIE_KEY = "predictrx_csrf_token";
 const CSRF_HEADER_KEY = "X-CSRF-Token";
-let inFlightRefreshPromise: Promise<boolean> | null = null;
+let inFlightRefreshPromise: Promise<{ ok: boolean; csrfToken: string | null }> | null =
+  null;
+const csrfListeners = new Set<(token: string) => void>();
+
+export function subscribeCsrfToken(listener: (token: string) => void): () => void {
+  csrfListeners.add(listener);
+  return () => {
+    csrfListeners.delete(listener);
+  };
+}
+
+function notifyCsrfTokenListeners(token: string | null): void {
+  if (!token) return;
+  for (const listener of csrfListeners) {
+    listener(token);
+  }
+}
 
 function readClientCsrfCookie(): string | null {
   if (typeof document === "undefined" || !document.cookie) return null;
@@ -185,27 +202,64 @@ function readClientCsrfCookie(): string | null {
   return null;
 }
 
-async function refreshSessionSingleFlight(): Promise<boolean> {
+function withUpdatedCsrfHeader(
+  headers: Record<string, string> | undefined,
+  newToken: string | null,
+  forceSet: boolean
+): Record<string, string> | undefined {
+  if (!newToken) return headers;
+  const hadCsrf = Boolean(
+    headers && Object.keys(headers).some((k) => k.toLowerCase() === "x-csrf-token")
+  );
+  if (!hadCsrf && !forceSet) return headers;
+  const next: Record<string, string> = {};
+  if (headers) {
+    for (const [k, v] of Object.entries(headers)) {
+      if (k.toLowerCase() !== "x-csrf-token") {
+        next[k] = v;
+      }
+    }
+  }
+  next[CSRF_HEADER_KEY] = newToken;
+  return next;
+}
+
+async function fetchLiveCsrfToken(): Promise<string | null> {
+  const fromCookie = readClientCsrfCookie();
+  if (fromCookie) {
+    notifyCsrfTokenListeners(fromCookie);
+    return fromCookie;
+  }
+  try {
+    const csrfRes = await fetch(buildApiUrl(`${API_V1_PREFIX}/auth/csrf`), {
+      method: "GET",
+      credentials: "include",
+    });
+    if (!csrfRes.ok) {
+      return null;
+    }
+    const csrfBody = await safeParseJson<{ csrf_token?: string }>(csrfRes);
+    const token = csrfBody?.csrf_token?.trim() || null;
+    notifyCsrfTokenListeners(token);
+    return token;
+  } catch {
+    return null;
+  }
+}
+
+async function refreshSessionSingleFlight(): Promise<{
+  ok: boolean;
+  csrfToken: string | null;
+}> {
   if (inFlightRefreshPromise) {
     return inFlightRefreshPromise;
   }
 
   inFlightRefreshPromise = (async () => {
     try {
-      let csrfToken = readClientCsrfCookie();
+      const csrfToken = await fetchLiveCsrfToken();
       if (!csrfToken) {
-        const csrfRes = await fetch(buildApiUrl(`${API_V1_PREFIX}/auth/csrf`), {
-          method: "GET",
-          credentials: "include",
-        });
-        if (!csrfRes.ok) {
-          return false;
-        }
-        const csrfBody = await safeParseJson<{ csrf_token?: string }>(csrfRes);
-        csrfToken = csrfBody?.csrf_token?.trim() || null;
-      }
-      if (!csrfToken) {
-        return false;
+        return { ok: false, csrfToken: null };
       }
 
       const refreshRes = await fetch(
@@ -216,9 +270,16 @@ async function refreshSessionSingleFlight(): Promise<boolean> {
           headers: { [CSRF_HEADER_KEY]: csrfToken },
         }
       );
-      return refreshRes.ok;
+      if (!refreshRes.ok) {
+        return { ok: false, csrfToken: null };
+      }
+      const refreshBody = await safeParseJson<{ csrf_token?: string }>(refreshRes);
+      const rotated =
+        refreshBody?.csrf_token?.trim() || readClientCsrfCookie() || csrfToken;
+      notifyCsrfTokenListeners(rotated);
+      return { ok: true, csrfToken: rotated };
     } catch {
-      return false;
+      return { ok: false, csrfToken: null };
     } finally {
       inFlightRefreshPromise = null;
     }
@@ -294,9 +355,44 @@ export async function apiRequestJson<T>(
         if (options.signal) {
           options.signal.removeEventListener("abort", onExternalAbort);
         }
-        const refreshed = await refreshSessionSingleFlight();
-        if (refreshed) {
-          return apiRequestJson<T>(path, { ...options, _skipAuthRefresh: true });
+        const refreshResult = await refreshSessionSingleFlight();
+        if (refreshResult.ok) {
+          const nextHeaders = withUpdatedCsrfHeader(
+            options.headers,
+            refreshResult.csrfToken,
+            false
+          );
+          return apiRequestJson<T>(path, {
+            ...options,
+            headers: nextHeaders,
+            _skipAuthRefresh: true,
+          });
+        }
+      }
+
+      const canRetryCsrf =
+        !options._skipCsrfRetry &&
+        options.credentials === "include" &&
+        response.status === 403 &&
+        mapped.code === "csrf_validation_failed";
+
+      if (canRetryCsrf) {
+        globalThis.clearTimeout(timer);
+        if (options.signal) {
+          options.signal.removeEventListener("abort", onExternalAbort);
+        }
+        const freshCsrf = await fetchLiveCsrfToken();
+        if (freshCsrf) {
+          const nextHeaders = withUpdatedCsrfHeader(
+            options.headers,
+            freshCsrf,
+            true
+          );
+          return apiRequestJson<T>(path, {
+            ...options,
+            headers: nextHeaders,
+            _skipCsrfRetry: true,
+          });
         }
       }
 

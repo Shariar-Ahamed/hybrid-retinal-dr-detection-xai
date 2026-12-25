@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { CarotidMarkerCard } from "@/components/analysis/CarotidMarkerCard";
 
@@ -18,7 +18,14 @@ function mockApi(body: unknown, status: number) {
   );
 }
 
-afterEach(() => vi.unstubAllGlobals());
+beforeEach(() => {
+  vi.stubEnv("NEXT_PUBLIC_API_BASE_URL", "http://localhost:8000");
+});
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
+});
 
 describe("CarotidMarkerCard", () => {
   it("shows the score with the age and sex comparison", async () => {

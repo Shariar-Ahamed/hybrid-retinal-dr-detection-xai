@@ -112,10 +112,13 @@ export function updateRealAnalysisReviewStatus(
   return updated;
 }
 
-export function clearRealAnalysesForTests(): void {
+/** Clear the in-memory analysis cache (e.g. on user sign-out or test reset). */
+export function clearRealAnalyses(): void {
   memoryStore.clear();
   cachedList = [];
   if (typeof window !== "undefined") {
     window.dispatchEvent(new Event(STORE_EVENT));
   }
 }
+
+export const clearRealAnalysesForTests = clearRealAnalyses;

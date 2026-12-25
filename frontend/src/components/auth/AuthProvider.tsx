@@ -18,6 +18,7 @@ import {
   refreshAuthSession,
   registerPatientAccount,
 } from "@/lib/api/auth";
+import { clearRealAnalyses } from "@/lib/real-analysis-store";
 import type {
   AuthenticatedUser,
   LoginRequest,
@@ -135,6 +136,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     } catch {
       // Clear local session state even if network logout fails cleanly.
     } finally {
+      clearRealAnalyses();
       setUser(null);
       setCsrfToken(null);
       setStatus("unauthenticated");

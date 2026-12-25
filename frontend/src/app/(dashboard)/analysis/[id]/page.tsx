@@ -9,6 +9,7 @@ import {
   BookOpen,
   CheckCircle2,
   ExternalLink,
+  FileDown,
   FileText,
   ImageOff,
   Loader2,
@@ -32,7 +33,11 @@ import { DemoBanner } from "@/components/shared/DemoBanner";
 import { ICDR_STAGES } from "@/constants/icdr";
 import { ApiClientError } from "@/lib/api/client";
 import { queryClinicalRag } from "@/lib/api/analysis";
-import { fetchAnalysisById } from "@/lib/api/scans";
+import {
+  downloadAdHocReportPdf,
+  downloadPersistedAnalysisPdf,
+  fetchAnalysisById,
+} from "@/lib/api/scans";
 import type {
   ClinicalRagQueryResponse,
   PersistedAnalysisDetailResponse,
@@ -67,10 +72,56 @@ function RealAnalysisResultView({ entry }: { entry: StoredRealAnalysis }) {
   const [followUpError, setFollowUpError] = useState<string | null>(null);
   const [followUpResponse, setFollowUpResponse] =
     useState<ClinicalRagQueryResponse | null>(null);
+  const [pdfLoading, setPdfLoading] = useState(false);
+  const [pdfError, setPdfError] = useState<string | null>(null);
 
   const stage = ICDR_STAGES[prediction.predicted_grade];
   const hitlTriggered =
     prediction.confidence_percentage < 70 || prediction.predicted_grade >= 3;
+
+  const handleDownloadPdf = async () => {
+    if (pdfLoading) return;
+    setPdfError(null);
+    setPdfLoading(true);
+    const reportRef =
+      response.analysis_ref || response.scan_ref || response.request_id;
+    try {
+      if (response.persisted_analysis_id) {
+        await downloadPersistedAnalysisPdf(
+          String(response.persisted_analysis_id),
+          `${reportRef}_Clinical_Report.pdf`
+        );
+      } else {
+        await downloadAdHocReportPdf(
+          {
+            analysis_id: reportRef,
+            patient_name: context.patientLabel || "Anonymous Screening",
+            patient_id: context.patientId || response.patient_ref || "N/A",
+            eye_side: context.eyeSide,
+            predicted_grade: prediction.predicted_grade,
+            grade_name: stage.name,
+            confidence_pct: prediction.confidence_percentage,
+            clinical_summary:
+              clinical_evidence.answer ||
+              "Automated ICDR screening and Grad-CAM++ attribution completed.",
+            citations: (clinical_evidence.citations || []).map(
+              (c) => c.citation_id || c.document_id
+            ),
+            original_image_b64: context.imagePreviewUrl,
+            gradcam_overlay_b64:
+              explainability.gradcam?.overlay_data_url ?? null,
+          },
+          `${reportRef}_Clinical_Report.pdf`
+        );
+      }
+    } catch (err) {
+      setPdfError(
+        err instanceof Error ? err.message : "Unable to download PDF report."
+      );
+    } finally {
+      setPdfLoading(false);
+    }
+  };
 
   const handleFollowUpSubmit = async (
     event: React.FormEvent<HTMLFormElement>
@@ -144,18 +195,50 @@ function RealAnalysisResultView({ entry }: { entry: StoredRealAnalysis }) {
               Persisted Clinical Record (
               {response.scan_ref || response.analysis_ref || "PostgreSQL"})
             </Badge>
-            <Link
-              href="/reports"
-              className="inline-flex items-center gap-1 rounded-lg border border-[#E2E8F0] bg-white px-2.5 py-1 text-xs font-semibold text-[#2563EB] hover:border-[#2563EB]"
+            <Button
+              type="button"
+              variant="primary"
+              size="sm"
+              onClick={handleDownloadPdf}
+              disabled={pdfLoading}
             >
-              <FileText className="h-3.5 w-3.5" aria-hidden="true" />
-              Export PDF
-            </Link>
+              {pdfLoading ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+              ) : (
+                <FileDown className="h-3.5 w-3.5" aria-hidden="true" />
+              )}
+              {pdfLoading ? "Generating PDF..." : "Download PDF"}
+            </Button>
           </div>
         ) : (
-          <Badge tone="neutral">Transient Browser-Session Record</Badge>
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge tone="neutral">Transient Browser-Session Record</Badge>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={handleDownloadPdf}
+              disabled={pdfLoading}
+            >
+              {pdfLoading ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+              ) : (
+                <FileDown className="h-3.5 w-3.5" aria-hidden="true" />
+              )}
+              {pdfLoading ? "Generating PDF..." : "Download PDF"}
+            </Button>
+          </div>
         )}
       </div>
+
+      {pdfError && (
+        <div
+          role="alert"
+          className="rounded-xl border border-[#FECACA] bg-[#FEF2F2] px-4 py-2.5 text-xs text-[#991B1B]"
+        >
+          {pdfError}
+        </div>
+      )}
 
       <PageHeader
         title={`Retinal Analysis — ${response.request_id}`}

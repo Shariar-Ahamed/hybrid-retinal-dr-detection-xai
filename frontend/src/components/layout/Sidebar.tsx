@@ -68,10 +68,16 @@ export function Sidebar({
     return false;
   };
 
-  const navContent = (isMobile: boolean) => (
+  const navContent = (isMobile: boolean) => {
+    const isCollapsedDesktop = collapsed && !isMobile;
+    return (
     <div className="flex h-full flex-col justify-between bg-white border-r border-[#E2E8F0]">
       <div>
-        <div className="flex h-16 items-center justify-between px-4 border-b border-[#E2E8F0]">
+        <div
+          className={`flex h-16 items-center border-b border-[#E2E8F0] ${
+            isCollapsedDesktop ? "justify-center px-2" : "justify-between px-4"
+          }`}
+        >
           <Link
             href="/"
             className="flex items-center gap-2.5 min-w-0"
@@ -80,7 +86,7 @@ export function Sidebar({
             <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-[#2563EB] text-white shrink-0">
               <Eye className="h-5 w-5" aria-hidden="true" />
             </span>
-            {(!collapsed || isMobile) && (
+            {!isCollapsedDesktop && (
               <div className="min-w-0">
                 <span className="block text-sm font-bold text-[#0F172A] truncate">
                   PredictRX <span className="text-[#2563EB]">Retina</span>
@@ -101,21 +107,31 @@ export function Sidebar({
             >
               <X className="h-4 w-4" />
             </button>
-          ) : (
+          ) : !isCollapsedDesktop ? (
             <button
               type="button"
               onClick={onToggleCollapse}
-              aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-              className="hidden lg:inline-flex h-7 w-7 items-center justify-center rounded-lg border border-[#E2E8F0] text-[#64748B] hover:bg-[#F8FAFC] hover:text-[#0F172A] cursor-pointer"
+              aria-label="Collapse sidebar"
+              className="hidden lg:inline-flex h-7 w-7 items-center justify-center rounded-lg border border-[#E2E8F0] text-[#64748B] hover:bg-[#F8FAFC] hover:text-[#0F172A] cursor-pointer shrink-0"
             >
-              {collapsed ? (
-                <ChevronRight className="h-4 w-4" />
-              ) : (
-                <ChevronLeft className="h-4 w-4" />
-              )}
+              <ChevronLeft className="h-4 w-4" />
             </button>
-          )}
+          ) : null}
         </div>
+
+        {isCollapsedDesktop && (
+          <div className="px-3 pt-3">
+            <button
+              type="button"
+              onClick={onToggleCollapse}
+              aria-label="Expand sidebar"
+              title="Expand sidebar"
+              className="hidden lg:flex w-full h-8 items-center justify-center rounded-xl border border-[#E2E8F0] text-[#64748B] hover:bg-[#F8FAFC] hover:text-[#0F172A] cursor-pointer"
+            >
+              <ChevronRight className="h-4 w-4" />
+            </button>
+          </div>
+        )}
 
         <nav aria-label="Dashboard navigation" className="p-3 space-y-1">
           {DASHBOARD_NAV_ITEMS.map((item) => {
@@ -126,15 +142,15 @@ export function Sidebar({
                 key={item.href}
                 href={item.href}
                 onClick={isMobile ? onCloseMobile : undefined}
-                title={collapsed && !isMobile ? item.label : undefined}
+                title={isCollapsedDesktop ? item.label : undefined}
                 className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition-colors ${
                   active
                     ? "bg-[#EFF6FF] text-[#1D4ED8]"
                     : "text-[#475569] hover:bg-[#F8FAFC] hover:text-[#0F172A]"
-                } ${collapsed && !isMobile ? "justify-center px-2" : ""}`}
+                } ${isCollapsedDesktop ? "justify-center px-2" : ""}`}
               >
                 <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                {(!collapsed || isMobile) && (
+                {!isCollapsedDesktop && (
                   <span className="truncate">{item.label}</span>
                 )}
               </Link>
@@ -143,7 +159,7 @@ export function Sidebar({
         </nav>
       </div>
 
-      {(!collapsed || isMobile) && (
+      {!isCollapsedDesktop && (
         <div className="p-3 m-3 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0]">
           <div className="text-[11px] font-bold uppercase tracking-wider text-[#2563EB]">
             FastAPI Workspace
@@ -154,7 +170,8 @@ export function Sidebar({
         </div>
       )}
     </div>
-  );
+    );
+  };
 
   return (
     <>

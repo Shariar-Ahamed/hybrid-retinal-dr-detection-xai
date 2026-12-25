@@ -1,0 +1,27 @@
+# Backend-only dependencies for PredictRX Retina FastAPI service.
+# Compatible with the existing PyTorch & OpenCV environment without pulling Streamlit/Gradio.
+fastapi>=0.115.0,<1.0.0
+uvicorn[standard]>=0.30.0,<1.0.0
+python-multipart>=0.0.9
+pydantic>=2.7.0,<3.0.0
+pydantic-settings>=2.3.0,<3.0.0
+torch>=2.0.0
+torchvision>=0.15.0
+opencv-python-headless>=4.8.0
+pillow>=10.0.0,<13.0.0
+numpy>=1.24.0
+pandas>=2.0.0
+scikit-learn>=1.3.0
+httpx>=0.27.0
+pytest>=8.0.0
+pymupdf>=1.24.0
+rank-bm25>=0.2.2
+sentence-transformers>=3.0.0
+faiss-cpu>=1.8.0
+sqlalchemy>=2.0.35,<3.0.0
+alembic>=1.13.3,<2.0.0
+psycopg[binary]>=3.2.0,<4.0.0
+argon2-cffi>=23.1.0,<25.0.0
+PyJWT>=2.9.0,<3.0.0
+email-validator>=2.2.0,<3.0.0
+reportlab>=4.1.0

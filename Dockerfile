@@ -1,11 +1,13 @@
-# Hugging Face Spaces Docker Configuration (FastAPI ML & RAG Backend)
+# Hugging Face Spaces Docker Configuration (PredictRX Retina FastAPI + PostgreSQL Backend)
 FROM python:3.12-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
-    DEBIAN_FRONTEND=noninteractive
+    DEBIAN_FRONTEND=noninteractive \
+    DEVICE=cpu \
+    PORT=7860
 
-# System dependencies for OpenCV headless & ReportLab
+# Minimal system runtime libraries for OpenCV headless, PyMuPDF, and psycopg
 RUN apt-get update && apt-get install -y --no-install-recommends \
     libgl1 \
     libglib2.0-0 \
@@ -19,16 +21,20 @@ ENV HOME=/home/user \
 
 WORKDIR $HOME/app
 
-COPY --chown=user:user requirements-api.txt ./
+COPY --chown=user:user backend/requirements.txt ./backend/requirements.txt
 RUN pip install --no-cache-dir --upgrade pip && \
-    pip install --no-cache-dir -r requirements-api.txt
+    pip install --no-cache-dir -r backend/requirements.txt
 
-# Copy backend modules, models, and FastAPI server
+# Copy core ML modules, trained checkpoints, and modular FastAPI backend
 COPY --chown=user:user src/ ./src/
-COPY --chown=user:user app/ ./app/
 COPY --chown=user:user models/ ./models/
-COPY --chown=user:user api_server.py ./
+COPY --chown=user:user backend/ ./backend/
+
+# Ensure private retinal scan storage directory exists outside public web roots
+RUN mkdir -p /home/user/app/backend/storage/private
 
 EXPOSE 7860
 
-CMD ["uvicorn", "api_server:app", "--host", "0.0.0.0", "--port", "7860"]
+# Start Uvicorn on Hugging Face Spaces port 7860.
+# Database migrations must be executed explicitly by an operator before deployment (never blindly on container restart).
+CMD ["uvicorn", "backend.app.main:app", "--host", "0.0.0.0", "--port", "7860"]

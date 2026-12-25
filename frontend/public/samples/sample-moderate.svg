@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 280">
+  <defs>
+    <radialGradient id="f2" cx="50%" cy="50%" r="48%">
+      <stop offset="0%" stop-color="#D46032"/>
+      <stop offset="55%" stop-color="#A8421F"/>
+      <stop offset="88%" stop-color="#70260F"/>
+      <stop offset="100%" stop-color="#330F06"/>
+    </radialGradient>
+    <radialGradient id="d2" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#FEF3C7"/>
+      <stop offset="70%" stop-color="#FBBF24" stop-opacity="0.9"/>
+      <stop offset="100%" stop-color="#D97706" stop-opacity="0.2"/>
+    </radialGradient>
+    <clipPath id="c2"><circle cx="180" cy="140" r="118"/></clipPath>
+  </defs>
+  <rect width="360" height="280" fill="#0B1120"/>
+  <g clip-path="url(#c2)">
+    <circle cx="180" cy="140" r="118" fill="url(#f2)"/>
+    <circle cx="206" cy="144" r="34" fill="#5C1D0C" opacity="0.52"/>
+    <ellipse cx="128" cy="138" rx="19" ry="22" fill="url(#d2)"/>
+    <path d="M128 134 C146 92, 184 72, 238 84 C256 89, 270 100, 278 110" fill="none" stroke="#7F1D1D" stroke-width="3.5" opacity="0.8"/>
+    <path d="M128 144 C146 186, 184 206, 238 194 C256 189, 270 178, 278 168" fill="none" stroke="#7F1D1D" stroke-width="3.5" opacity="0.8"/>
+    <path d="M124 136 C106 102, 92 78, 76 62" fill="none" stroke="#991B1B" stroke-width="2.6" opacity="0.74"/>
+    <path d="M124 142 C106 176, 92 200, 76 216" fill="none" stroke="#991B1B" stroke-width="2.6" opacity="0.74"/>
+    <circle cx="220" cy="116" r="3.4" fill="#450A0A" opacity="0.9"/>
+    <circle cx="234" cy="126" r="3.0" fill="#450A0A" opacity="0.88"/>
+    <circle cx="212" cy="166" r="3.8" fill="#450A0A" opacity="0.86"/>
+    <circle cx="192" cy="118" r="2.2" fill="#FDE68A" opacity="0.95"/>
+    <circle cx="198" cy="122" r="2.0" fill="#FEF08A" opacity="0.95"/>
+    <circle cx="188" cy="124" r="1.8" fill="#FDE047" opacity="0.92"/>
+    <ellipse cx="170" cy="96" rx="5" ry="3" fill="#FEF9C3" opacity="0.55"/>
+  </g>
+</svg>

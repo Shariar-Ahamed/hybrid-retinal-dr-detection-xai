@@ -1,0 +1,18 @@
+{
+  "index_format_version": "1.0.0",
+  "index_version": "v1.0.0-abda77cc-408",
+  "distance_metric": "cosine_similarity (FAISS IndexFlatIP on L2-normalized vectors)",
+  "model_variant": "efficientnet_b0",
+  "embedding_layer": "cbam_pooled",
+  "embedding_version": "1.0.0",
+  "embedding_dim": 1280,
+  "input_resolution": 224,
+  "preprocessing": "ben_graham_224",
+  "checkpoint_fingerprint": "827804de64d15d39",
+  "model_fingerprint_hash": "abda77ccd743537fdbd5dbed",
+  "total_records": 408,
+  "duplicates_skipped_last_build": 5,
+  "invalid_skipped_last_build": 0,
+  "built_at": "2026-12-13T12:44:18.710004+00:00",
+  "build_duration_seconds": 237.209
+}

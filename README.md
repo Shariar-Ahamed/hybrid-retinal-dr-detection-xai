@@ -2,10 +2,11 @@
 
 ## 🌐 Important Live Links
 
-- **Live React JS App (Vercel):** https://hybrid-retinal-dr-detection-xai.vercel.app/
+- **Live Clinical Platform (Custom Domain):** https://xai.shariarahamed.com/
+- **Live Next.js App (Vercel):** https://hybrid-retinal-dr-detection-xai.vercel.app/
 - **Live FastAPI Backend API (Hugging Face):** https://shariar-ahamed-retinarag-api.hf.space
 - **Interactive Swagger API Docs:** https://shariar-ahamed-retinarag-api.hf.space/docs
-- **Backend Health Endpoint:** https://shariar-ahamed-retinarag-api.hf.space/health
+- **Backend Health Endpoint:** https://shariar-ahamed-retinarag-api.hf.space/api/v1/health
 - **Hugging Face Space Repo:** https://huggingface.co/spaces/shariar-ahamed/retinarag-api
 - **Live Streamlit App (Standalone):** https://hybrid-retinal-dr-detection-xai.streamlit.app/
 - **GitHub Source Repository:** https://github.com/Shariar-Ahamed/hybrid-retinal-dr-detection-xai
@@ -13,10 +14,11 @@
 
 | Service / Resource | Live URL | Purpose |
 | :--- | :--- | :--- |
-| **React JS Clinical UI (Vercel)** | https://hybrid-retinal-dr-detection-xai.vercel.app/ | Primary decoupled React JS + Vite + Tailwind clinical workstation |
-| **FastAPI Inference API (HF Space)** | https://shariar-ahamed-retinarag-api.hf.space | PyTorch CBAM, FAISS Dual Vector RAG & ReportLab PDF backend |
-| **Interactive Swagger API Docs** | https://shariar-ahamed-retinarag-api.hf.space/docs | Live OpenAPI endpoint explorer (`/api/screen`, `/api/qa`, `/api/report-pdf`) |
-| **Backend Health Endpoint** | https://shariar-ahamed-retinarag-api.hf.space/health | Real-time status of FAISS, loaded checkpoints & database backend |
+| **PredictRX Clinical UI (Custom Domain)** | https://xai.shariarahamed.com/ | Primary Next.js 16 + TypeScript + Tailwind clinical workstation |
+| **Vercel Deployment URL** | https://hybrid-retinal-dr-detection-xai.vercel.app/ | Vercel hosting endpoint (redirects to custom domain) |
+| **FastAPI v1 Inference & Auth API (HF Space)** | https://shariar-ahamed-retinarag-api.hf.space | PyTorch CBAM, Grad-CAM++, 408-case FAISS Visual RAG, Clinical RAG, RBAC Auth & PostgreSQL backend |
+| **Interactive Swagger API Docs** | https://shariar-ahamed-retinarag-api.hf.space/docs | Live OpenAPI endpoint explorer (`/api/v1/analysis`, `/api/v1/clinical-rag/query`, `/api/v1/reports/pdf`) |
+| **Backend Health Endpoint** | https://shariar-ahamed-retinarag-api.hf.space/api/v1/health | Real-time status of checkpoints, PostgreSQL, storage & device |
 | **Hugging Face Space Repository** | https://huggingface.co/spaces/shariar-ahamed/retinarag-api | Hugging Face Gradio-mounted FastAPI Space (ZeroGPU compatible) |
 | **Streamlit Workstation (Standalone)** | https://hybrid-retinal-dr-detection-xai.streamlit.app/ | All-in-one Python Streamlit clinical demo |
 | **GitHub Source Repository** | https://github.com/Shariar-Ahamed/hybrid-retinal-dr-detection-xai | Active codebase (`main` auto-deploys `frontend/` to Vercel) |
@@ -159,38 +161,38 @@ pip install -r requirements.txt
 
 ### 2. Launch Locally (Team & Collaborator Guide)
 
-#### Option A: Decoupled FastAPI Backend + Pure React JS Frontend (Recommended)
+#### Option A: Decoupled FastAPI v1 Backend + Next.js 16 Frontend (Recommended)
 Open **two separate terminals** from the project root:
 
-**Terminal 1 — FastAPI ML, RAG & PostgreSQL Backend (Port `7860`):**
+**Terminal 1 — FastAPI ML, Dual RAG, Auth & PostgreSQL Backend (Port `8000`):**
 ```bash
-pip install -r requirements-api.txt
-# Optional: copy `.env.example` to `.env` (or export vars) for GEMINI_API_KEY / DATABASE_URL
-# PowerShell: $env:DATABASE_URL="<your-postgresql-connection-string>"
-uvicorn api_server:app --host 0.0.0.0 --port 7860
+# Run PostgreSQL migrations (uses backend/.env or root .env DATABASE_URL)
+python -m alembic -c backend/alembic.ini upgrade head
+python -m uvicorn backend.app.main:app --host 0.0.0.0 --port 8000
 ```
-- Interactive Swagger API Docs: `http://localhost:7860/docs`
+- Interactive Swagger API Docs: `http://localhost:8000/docs`
 
-**Terminal 2 — React JS + Vite + Tailwind UI (Port `3000`):**
+**Terminal 2 — Next.js 16 + TypeScript + Tailwind UI (Port `3000`):**
 ```bash
 cd frontend
 npm install
 npm run dev
 ```
 - Open UI at: `http://localhost:3000`
-- *(Optional: copy [`frontend/.env.example`](frontend/.env.example) to `frontend/.env` and set `VITE_API_BASE_URL` to `https://shariar-ahamed-retinarag-api.hf.space` or `http://localhost:7860`.)*
+- *(Copy [`frontend/.env.example`](frontend/.env.example) to `frontend/.env.local` and set `NEXT_PUBLIC_API_BASE_URL` to `http://127.0.0.1:8000` locally or `https://shariar-ahamed-retinarag-api.hf.space` in Vercel.)*
 
 #### Environment Variables Reference
 | Variable | Scope | Required | Description |
 | :--- | :--- | :---: | :--- |
-| `VITE_API_BASE_URL` | Frontend (`.env` / Vercel) | Optional | Backend API base URL (defaults to `http://localhost:7860`; set to `https://shariar-ahamed-retinarag-api.hf.space` in Vercel) |
-| `GEMINI_API_KEY` | Backend (`.env` / HF Secret) | Optional | Enables live Gemini 2.5 Flash Q&A/synthesis; local deterministic RAG runs automatically when unset |
-| `DATABASE_URL` | Backend (`.env` / HF Secret) | Optional | PostgreSQL URI (Neon/Supabase/Vercel Postgres) for Zero-PHI screening logs; uses in-memory store if unset |
-| `ALLOWED_ORIGINS` | Backend (`.env` / HF Secret) | Optional | Comma-separated CORS origins (defaults to `*`) |
-| `PORT` | Backend (`.env`) | Optional | FastAPI listen port (defaults to `7860`) |
+| `NEXT_PUBLIC_API_BASE_URL` | Frontend (`frontend/.env.local` / Vercel) | Optional | Backend API base URL (defaults to `http://127.0.0.1:8000`; set to `https://shariar-ahamed-retinarag-api.hf.space` in Vercel) |
+| `DATABASE_URL` | Backend (`.env` / HF Secret) | Recommended | PostgreSQL 16 connection URI (Railway / Neon / Supabase) for Auth, Patients, Scans & Analyses |
+| `AUTH_JWT_SECRET` | Backend (`.env` / HF Secret) | Required in Prod | ≥32-char cryptographic signing secret for HttpOnly JWT & CSRF tokens |
+| `GEMINI_API_KEY` | Backend (`.env` / HF Secret) | Optional | Enables optional Gemini 2.5 Flash grounded synthesis; BGE+BM25 clinical retrieval runs deterministically when unset |
+| `CORS_ORIGINS` | Backend (`.env` / HF Variable) | Optional | Comma-separated allowed origins (e.g. `https://xai.shariarahamed.com,https://hybrid-retinal-dr-detection-xai.vercel.app`) |
+| `DEVICE` | Backend (`.env` / HF Variable) | Optional | `cpu` (enforced safely on HF ZeroGPU) or `auto` |
 
 > [!TIP]
-> **Collaborator Git Workflow:** Pull the latest `main`, create a feature branch (`git checkout -b feat/your-task`), push to your branch, and open a Pull Request so the team lead can merge cleanly into `main` for automatic Vercel deployment.
+> **Collaborator Git Workflow:** Pull the latest `dev` or `main`, create a feature branch (`git checkout -b feat/your-task`), push to your branch, and open a Pull Request so the team lead can merge cleanly into `main` for automatic Vercel deployment.
 
 #### Option B: Streamlit Clinical Workstation (Standalone)
 ```bash
@@ -215,9 +217,16 @@ You can also run end-to-end GPU training in Google Colab or Kaggle using the ded
 - [`notebooks/02_hybrid_dr_densenet121.ipynb`](notebooks/02_hybrid_dr_densenet121.ipynb)
 - [`notebooks/02_hybrid_dr_resnet50.ipynb`](notebooks/02_hybrid_dr_resnet50.ipynb)
 
-### 4. Run Automated Unit Tests
+### 4. Run Automated Tests
 ```bash
+# Backend API, RBAC, RAG, Database & Production Readiness Suite
+python -m pytest backend/tests -v
+
+# Core ML & Knowledge Graph Suite
 python -m unittest discover -s tests -v
+
+# Frontend Typecheck, Lint, Unit Tests & Production Build
+cd frontend && npx tsc --noEmit && npm run lint && npm test && npm run build
 ```
 
 ---
@@ -225,45 +234,46 @@ python -m unittest discover -s tests -v
 ## 📁 Repository Structure
 
 ```text
-├── .streamlit/
-│   └── config.toml                        # Dark clinical theme configuration
+├── .github/workflows/ci.yml               # Automated Backend PostgreSQL + Next.js CI pipeline
+├── .streamlit/config.toml                 # Dark clinical theme configuration
 ├── app/
-│   ├── app.py                             # Main Streamlit dashboard, Fundus OOD Gate & RAG UI
-│   ├── database.py                        # Zero-PHI PostgreSQL telemetry manager (SQLAlchemy)
+│   ├── app.py                             # Standalone Streamlit clinical workstation
 │   ├── knowledge_graph.py                 # PredictRx Knowledge Graph, CV Risk & Safeguards Engine
-│   ├── rag_engine.py                      # Dual Vector DB (Visual Cases + Clinical Guidelines) & RAG
-│   ├── report_generator.py                # Zero-PHI in-memory ReportLab PDF triage report
+│   ├── rag_engine.py                      # Standalone Streamlit Dual RAG Engine
+│   ├── report_generator.py                # ReportLab PDF triage report generator
 │   └── style.css                          # Glassmorphic dark clinical UI stylesheet
-├── docs/                                  # Technical architecture, API specs & testing guides
-├── frontend/                              # Pure React JS (Vite + JSX) + Tailwind CSS UI (Vercel)
-│   ├── .env.example                       # Frontend VITE_API_BASE_URL template
-│   ├── public/samples/                    # 1-click sample fundus images for demo testing
-│   ├── src/                               # React components (.jsx), API client (api.js) & styles
+├── backend/
+│   ├── alembic/                           # PostgreSQL 16 schema migrations (Auth, Patients, Scans, Analyses)
+│   ├── app/
+│   │   ├── api/v1/                        # FastAPI routers (auth, patients, scans, analysis, rag, reports, health)
+│   │   ├── core/                          # Settings, PostgreSQL/SSL engine & JWT/CSRF security
+│   │   ├── models/                        # SQLAlchemy 2.0 ORM models
+│   │   ├── repositories/                  # Data access repositories
+│   │   ├── schemas/                       # Pydantic request/response contracts
+│   │   └── services/                      # Inference, Grad-CAM++, Visual FAISS, Clinical RAG, RBAC & Storage
+│   ├── data/
+│   │   ├── clinical_guidelines/           # ICO, IDF, WHO & PMC ophthalmology guidelines
+│   │   ├── clinical_index/                # BGE + BM25 indexed clinical chunks
+│   │   └── visual_index/                  # 408-case FAISS IndexFlatIP retinal reference index
+│   └── tests/                             # Comprehensive FastAPI & PostgreSQL pytest suite
+├── docs/                                  # System architecture, PRD, API specs & verification guides
+├── frontend/                              # Next.js 16 + TypeScript + Tailwind CSS Clinical Platform (Vercel)
+│   ├── .env.example                       # Frontend NEXT_PUBLIC_API_BASE_URL template
+│   ├── src/app/                           # Landing, Auth, Dashboard, Analyze, Patients, Scans, Reports, KB
+│   ├── src/components/                    # Reusable clinical UI components & charts
+│   ├── src/lib/api/                       # Typed FastAPI v1 API clients with CSRF & cookie auth
 │   └── package.json
-├── data/
-│   └── aptos2019/                         # Place Kaggle APTOS 2019 dataset here (gitignored)
 ├── models/                                # Saved APTOS 2019 Hybrid CNN-CBAM .pth checkpoints
-├── notebooks/
-│   ├── 01_aptos2019_preprocessing.ipynb   # APTOS 2019 download, Ben Graham preview & split
-│   ├── 02_hybrid_dr_efficientnet_b0.ipynb # Hybrid EfficientNet-B0 + CBAM training & QWK eval
-│   ├── 02_hybrid_dr_densenet121.ipynb     # Hybrid DenseNet121 + CBAM training & QWK eval
-│   └── 02_hybrid_dr_resnet50.ipynb        # Hybrid ResNet50 + CBAM training & QWK eval
+├── notebooks/                             # Colab/Kaggle training & preprocessing notebooks
 ├── src/
-│   ├── models/
-│   │   └── hybrid_model.py                # HybridDRPredictor (CNN + CBAM, 5 classes + 256-D Embedding)
+│   ├── models/hybrid_model.py             # HybridDRPredictor (CNN + CBAM, 5 classes + embedding)
 │   ├── preprocess.py                      # Ben Graham / CLAHE preprocessing & metadata builder
 │   └── train.py                           # CLI training script with QWK & class weighting
-├── tests/
-│   ├── test_api_server.py                 # FastAPI REST endpoint integration tests
-│   ├── test_framework.py                  # Automated ML, RAG & Knowledge Graph unit tests
-│   └── test_hf_api_entry.py               # Gradio-mounted FastAPI & ZeroGPU endpoint tests
-├── .env.example                           # Backend environment variable template
-├── api_server.py                          # FastAPI backend server (Port 7860)
-├── hf_api_entry.py                        # Hugging Face Gradio-mounted FastAPI entrypoint
-├── Dockerfile                             # Docker container config
-├── packages.txt                           # Linux system deps for Streamlit Cloud
-├── requirements.txt                       # Python dependencies (Streamlit & training)
-├── requirements-api.txt                   # Python dependencies (FastAPI API backend)
+├── tests/test_framework.py                # Core ML, RAG & Knowledge Graph unit tests
+├── hf_api_entry.py                        # Hugging Face Gradio-mounted FastAPI v1 entrypoint
+├── Dockerfile                             # Container configuration for Hugging Face Spaces / Docker
+├── packages.txt                           # Linux system deps for Streamlit Cloud / HF
+├── requirements.txt                       # Unified Python dependencies
 └── README.md                              # Project documentation & live deployment links
 ```
 

@@ -1,0 +1,50 @@
+[
+  {
+    "document_id": "who-dr-screening-2020",
+    "file_name": "who_dr_screening_short_guide_2020.pdf",
+    "document_title": "Diabetic retinopathy screening: a short guide. Increase effectiveness, maximize benefits and minimize harm",
+    "organization": "World Health Organization (WHO Regional Office for Europe)",
+    "publication_year": 2020,
+    "source_url": "https://iris.who.int/handle/10665/336660",
+    "document_type": "guideline_pdf",
+    "retrieval_date": "2026-12-13",
+    "license_or_access": "CC BY-NC-SA 3.0 IGO (World Health Organization 2020, ISBN 9789289055321)",
+    "sha256": "f010f9e8f52995d66724fa816e8583a047e5a2e65641c33b764843c9a5ae0bb2"
+  },
+  {
+    "document_id": "ico-vision2020-dr-2015",
+    "file_name": "ico_guidelines_diabetic_eye_care_india_2015.pdf",
+    "document_title": "Guidelines for Diabetic Eye Care in India (Adapted from ICO Guidelines for Diabetic Eye Care)",
+    "organization": "VISION 2020: The Right to Sight - INDIA (Adapted from International Council of Ophthalmology)",
+    "publication_year": 2015,
+    "source_url": "https://www.iapb.org/wp-content/uploads/2020/10/ICO-Guidelines-for-Diabetic-Eye-Care-Adapted-to-India_VISION-2020-India.pdf",
+    "document_type": "guideline_pdf",
+    "retrieval_date": "2026-12-13",
+    "license_or_access": "For non-commercial use (VISION 2020 India / ICO 2014 adaptation)",
+    "sha256": "5435150c23cdd161af9599e0ef67131e44e92fc75b0b70b06c678820042932a4"
+  },
+  {
+    "document_id": "idf-t2d-primary-care-2017",
+    "file_name": "idf_t2d_clinical_practice_recommendations_2017.pdf",
+    "document_title": "IDF Clinical Practice Recommendations for managing Type 2 Diabetes in Primary Care",
+    "organization": "International Diabetes Federation (IDF)",
+    "publication_year": 2017,
+    "source_url": "https://idf.org/media/uploads/2023/05/attachments-63.pdf",
+    "document_type": "clinical_recommendation_pdf",
+    "retrieval_date": "2026-12-13",
+    "license_or_access": "Copyright International Diabetes Federation 2017 (ISBN 978-2-930229-85-0)",
+    "sha256": "e4034bb5047ab060533a1f6eb069f103371faeffc0b75ca52d8540fb6b2c2724"
+  },
+  {
+    "document_id": "pmc13796966-dr-review-2026",
+    "file_name": "pmc13796966_dr_clinical_review_2026.txt",
+    "document_title": "Diabetic retinopathy: epidemiology, risk factors, mechanisms, clinical features, diagnosis and management",
+    "organization": "Signal Transduction and Targeted Therapy (PMC13796966 / DOI: 10.1038/s41392-026-03087-4)",
+    "publication_year": 2026,
+    "source_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC13796966/",
+    "document_type": "peer_reviewed_review",
+    "retrieval_date": "2026-12-13",
+    "license_or_access": "CC BY 4.0 Open Access (Springer Nature)",
+    "sha256": "c2af5c881b4b51fc3e4d6df5bda496f5c5d2f7432da209be6797e78c1476df1c"
+  }
+]

@@ -14,8 +14,8 @@ dist/
 downloads/
 eggs/
 .eggs/
-lib/
-lib64/
+/lib/
+/lib64/
 parts/
 sdist/
 var/
@@ -64,6 +64,9 @@ ipython_config.py
 .env
 .env.*
 !.env.example
+!**/.env.example
+backend/.env
+frontend/.env.local
 .venv
 env/
 venv/
@@ -80,9 +83,17 @@ venv.bak/
 *.sln
 *.sw?
 
-# Raw APTOS 2019 Dataset & Archives (Do not commit large raw image folders)
+# Raw Datasets, Archives & Local SQLite test DBs (Do not commit large raw image folders)
 data/aptos2019/
+backend/data/visual_reference/
 *.zip
+*.db
+*.sqlite
+*.sqlite3
 
-# Temporary generated files
+# Local private medical scan and artifact storage
+backend/storage/
+
+# Temporary generated / secret scratch files
 temp_*
+temp/masuma-env-file/

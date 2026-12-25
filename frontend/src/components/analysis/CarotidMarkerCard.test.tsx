@@ -64,4 +64,47 @@ describe("CarotidMarkerCard", () => {
     render(<CarotidMarkerCard imageUrl={PHOTO} fileName="eye.png" />);
     expect(await screen.findByRole("alert")).toBeInTheDocument();
   });
+
+  it("includes credentials when fetching persisted backend scan URLs", async () => {
+    const fetchSpy = vi.fn(async (input: RequestInfo | URL) =>
+      String(input).includes("/scans/scan-1/image")
+        ? new Response(new Blob(["img"], { type: "image/png" }), {
+            status: 200,
+          })
+        : new Response(
+            JSON.stringify({
+              score: 0.41,
+              threshold: 0.5675,
+              above_cutoff: false,
+              overlay_data_url: PHOTO,
+              test_results: {
+                patients: 411,
+                image_auc: 0.785,
+                image_auc_low: 0.737,
+                image_auc_high: 0.831,
+                sensitivity: 0.809,
+                specificity: 0.617,
+                age_sex_auc: 0.833,
+                image_age_sex_auc: 0.833,
+              },
+              dataset: "China-Fundus-CIMT",
+              disclaimer: "Experimental research output.",
+            }),
+            { status: 200, headers: { "Content-Type": "application/json" } }
+          )
+    );
+    vi.stubGlobal("fetch", fetchSpy);
+
+    render(
+      <CarotidMarkerCard
+        imageUrl="/api/v1/scans/scan-1/image"
+        fileName="persisted.png"
+      />
+    );
+    expect(await screen.findByText("Below cut-off")).toBeInTheDocument();
+    expect(fetchSpy).toHaveBeenCalledWith(
+      "/api/v1/scans/scan-1/image",
+      expect.objectContaining({ credentials: "include" })
+    );
+  });
 });

@@ -41,9 +41,18 @@ export function CarotidMarkerCard({
     const controller = new AbortController();
     (async () => {
       try {
-        const blob = await (
-          await fetch(imageUrl, { signal: controller.signal })
-        ).blob();
+        const isInlineImage =
+          imageUrl.startsWith("data:") || imageUrl.startsWith("blob:");
+        const imgRes = await fetch(imageUrl, {
+          signal: controller.signal,
+          ...(isInlineImage ? {} : { credentials: "include" as const }),
+        });
+        if ("ok" in imgRes && !imgRes.ok) {
+          throw new Error(
+            `Unable to load retinal scan image (HTTP ${imgRes.status}).`
+          );
+        }
+        const blob = await imgRes.blob();
         const body = new FormData();
         body.append("file", blob, fileName);
         const response = await apiRequestJson<CarotidMarkerResponse>(

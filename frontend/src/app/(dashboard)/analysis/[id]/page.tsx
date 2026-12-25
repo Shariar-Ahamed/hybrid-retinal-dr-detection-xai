@@ -516,7 +516,7 @@ function RealAnalysisResultView({ entry }: { entry: StoredRealAnalysis }) {
           </div>
 
           {explainability.status === "completed" && hasRealHeatmap && (
-            <div className="inline-flex rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-1 self-start">
+            <div className="inline-flex flex-wrap max-w-full rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-1 self-start">
               {(
                 [
                   { id: "side-by-side", label: "Side-by-Side" },
@@ -857,7 +857,7 @@ function RealAnalysisResultView({ entry }: { entry: StoredRealAnalysis }) {
             >
               Ask a Clinical Guideline Question
             </label>
-            <div className="flex gap-2">
+            <div className="flex flex-col sm:flex-row gap-2">
               <Input
                 id="followUpRag"
                 value={followUpQuestion}
@@ -868,6 +868,7 @@ function RealAnalysisResultView({ entry }: { entry: StoredRealAnalysis }) {
                 type="submit"
                 variant="primary"
                 size="md"
+                className="shrink-0"
                 disabled={followUpLoading}
               >
                 {followUpLoading ? (

@@ -378,7 +378,7 @@ export function PersistedAnalysisView({
           </div>
 
           {heatmapSrc && overlaySrc && (
-            <div className="inline-flex rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-1 self-start">
+            <div className="inline-flex flex-wrap max-w-full rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-1 self-start">
               {(
                 [
                   { id: "side-by-side", label: "Side-by-Side" },
@@ -604,14 +604,14 @@ export function PersistedAnalysisView({
             >
               Ask a Clinical Guideline Question
             </label>
-            <div className="flex gap-2">
+            <div className="flex flex-col sm:flex-row gap-2">
               <Input
                 id="persistedFollowUpRag"
                 value={followUpQuestion}
                 onChange={(e) => setFollowUpQuestion(e.target.value)}
                 placeholder="e.g. When is urgent referral recommended?"
               />
-              <Button type="submit" variant="primary" size="md" disabled={followUpLoading}>
+              <Button type="submit" variant="primary" size="md" className="shrink-0" disabled={followUpLoading}>
                 {followUpLoading ? (
                   <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
                 ) : (

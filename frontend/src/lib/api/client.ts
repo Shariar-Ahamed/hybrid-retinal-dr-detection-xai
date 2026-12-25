@@ -1,4 +1,5 @@
 import {
+  API_V1_PREFIX,
   ApiConfigurationError,
   buildApiUrl,
   DEFAULT_API_TIMEOUT_MS,
@@ -164,6 +165,66 @@ export interface ApiFetchOptions {
   credentials?: RequestCredentials;
   timeoutMs?: number;
   signal?: AbortSignal;
+  _skipAuthRefresh?: boolean;
+}
+
+const CSRF_COOKIE_KEY = "predictrx_csrf_token";
+const CSRF_HEADER_KEY = "X-CSRF-Token";
+let inFlightRefreshPromise: Promise<boolean> | null = null;
+
+function readClientCsrfCookie(): string | null {
+  if (typeof document === "undefined" || !document.cookie) return null;
+  const target = `${CSRF_COOKIE_KEY}=`;
+  for (const part of document.cookie.split(";")) {
+    const trimmed = part.trim();
+    if (trimmed.startsWith(target)) {
+      const val = trimmed.slice(target.length).trim();
+      return val ? decodeURIComponent(val) : null;
+    }
+  }
+  return null;
+}
+
+async function refreshSessionSingleFlight(): Promise<boolean> {
+  if (inFlightRefreshPromise) {
+    return inFlightRefreshPromise;
+  }
+
+  inFlightRefreshPromise = (async () => {
+    try {
+      let csrfToken = readClientCsrfCookie();
+      if (!csrfToken) {
+        const csrfRes = await fetch(buildApiUrl(`${API_V1_PREFIX}/auth/csrf`), {
+          method: "GET",
+          credentials: "include",
+        });
+        if (!csrfRes.ok) {
+          return false;
+        }
+        const csrfBody = await safeParseJson<{ csrf_token?: string }>(csrfRes);
+        csrfToken = csrfBody?.csrf_token?.trim() || null;
+      }
+      if (!csrfToken) {
+        return false;
+      }
+
+      const refreshRes = await fetch(
+        buildApiUrl(`${API_V1_PREFIX}/auth/refresh`),
+        {
+          method: "POST",
+          credentials: "include",
+          headers: { [CSRF_HEADER_KEY]: csrfToken },
+        }
+      );
+      return refreshRes.ok;
+    } catch {
+      return false;
+    } finally {
+      inFlightRefreshPromise = null;
+    }
+  })();
+
+  return inFlightRefreshPromise;
 }
 
 export async function apiRequestJson<T>(
@@ -218,7 +279,28 @@ export async function apiRequestJson<T>(
 
     if (!response.ok) {
       const errBody = await safeParseJson<BackendStructuredErrorBody>(response);
-      throw mapBackendError(response.status, errBody);
+      const mapped = mapBackendError(response.status, errBody);
+      const normalizedPath = path.startsWith("/") ? path : `/${path}`;
+      const canRefresh =
+        !options._skipAuthRefresh &&
+        options.credentials === "include" &&
+        response.status === 401 &&
+        !normalizedPath.startsWith(`${API_V1_PREFIX}/auth/`) &&
+        (mapped.code === "authentication_required" ||
+          mapped.code === "access_token_expired");
+
+      if (canRefresh) {
+        globalThis.clearTimeout(timer);
+        if (options.signal) {
+          options.signal.removeEventListener("abort", onExternalAbort);
+        }
+        const refreshed = await refreshSessionSingleFlight();
+        if (refreshed) {
+          return apiRequestJson<T>(path, { ...options, _skipAuthRefresh: true });
+        }
+      }
+
+      throw mapped;
     }
 
     const parsed = await safeParseJson<T>(response);

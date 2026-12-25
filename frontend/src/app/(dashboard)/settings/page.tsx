@@ -13,75 +13,30 @@ import { Select } from "@/components/ui/Select";
 import { fetchBackendHealth } from "@/lib/api/analysis";
 import { ApiClientError } from "@/lib/api/client";
 import type { HealthResponse } from "@/lib/api/types";
-
-const PREFS_STORAGE_KEY = "predictrx_workspace_prefs_v1";
-
-interface WorkspacePreferences {
-  displayName?: string;
-  department: string;
-  defaultBackbone: string;
-  themeMode: string;
-  notifyVtdr: boolean;
-  notifyLowConf: boolean;
-}
-
-const DEFAULT_PREFS: WorkspacePreferences = {
-  department: "Ophthalmology Screening Desk",
-  defaultBackbone: "efficientnet_b0",
-  themeMode: "light",
-  notifyVtdr: true,
-  notifyLowConf: true,
-};
-
-function loadStoredPrefs(): WorkspacePreferences {
-  if (typeof window === "undefined") return DEFAULT_PREFS;
-  try {
-    const raw = window.localStorage.getItem(PREFS_STORAGE_KEY);
-    if (!raw) return DEFAULT_PREFS;
-    const parsed = JSON.parse(raw) as Partial<WorkspacePreferences>;
-    return {
-      displayName: typeof parsed.displayName === "string" ? parsed.displayName : undefined,
-      department:
-        typeof parsed.department === "string" && parsed.department.trim()
-          ? parsed.department
-          : DEFAULT_PREFS.department,
-      defaultBackbone:
-        typeof parsed.defaultBackbone === "string" && parsed.defaultBackbone.trim()
-          ? parsed.defaultBackbone
-          : DEFAULT_PREFS.defaultBackbone,
-      themeMode:
-        typeof parsed.themeMode === "string" && parsed.themeMode.trim()
-          ? parsed.themeMode
-          : DEFAULT_PREFS.themeMode,
-      notifyVtdr:
-        typeof parsed.notifyVtdr === "boolean"
-          ? parsed.notifyVtdr
-          : DEFAULT_PREFS.notifyVtdr,
-      notifyLowConf:
-        typeof parsed.notifyLowConf === "boolean"
-          ? parsed.notifyLowConf
-          : DEFAULT_PREFS.notifyLowConf,
-    };
-  } catch {
-    return DEFAULT_PREFS;
-  }
-}
+import {
+  DEFAULT_WORKSPACE_PREFERENCES,
+  normalizeModelVariant,
+  saveWorkspacePreferences,
+  useWorkspacePreferences,
+} from "@/lib/workspace-prefs";
 
 export default function SettingsPage() {
   const auth = useOptionalAuth();
-  const [initialPrefs] = useState<WorkspacePreferences>(() => loadStoredPrefs());
+  const storedPrefs = useWorkspacePreferences();
 
-  const [customDisplayName, setCustomDisplayName] = useState(
-    initialPrefs.displayName ?? ""
-  );
-  const [department, setDepartment] = useState(initialPrefs.department);
-  const [defaultBackbone, setDefaultBackbone] = useState(
-    initialPrefs.defaultBackbone
-  );
-  const [themeMode, setThemeMode] = useState(initialPrefs.themeMode);
-  const [notifyVtdr, setNotifyVtdr] = useState(initialPrefs.notifyVtdr);
-  const [notifyLowConf, setNotifyLowConf] = useState(initialPrefs.notifyLowConf);
+  const [customDisplayName, setCustomDisplayName] = useState<string | null>(null);
+  const [departmentDraft, setDepartmentDraft] = useState<string | null>(null);
+  const [backboneDraft, setBackboneDraft] = useState<string | null>(null);
+  const [themeDraft, setThemeDraft] = useState<string | null>(null);
+  const [notifyVtdrDraft, setNotifyVtdrDraft] = useState<boolean | null>(null);
+  const [notifyLowConfDraft, setNotifyLowConfDraft] = useState<boolean | null>(null);
   const [savedNotice, setSavedNotice] = useState(false);
+
+  const department = departmentDraft ?? storedPrefs.department;
+  const defaultBackbone = backboneDraft ?? storedPrefs.defaultBackbone;
+  const themeMode = themeDraft ?? storedPrefs.themeMode;
+  const notifyVtdr = notifyVtdrDraft ?? storedPrefs.notifyVtdr;
+  const notifyLowConf = notifyLowConfDraft ?? storedPrefs.notifyLowConf;
 
   const [health, setHealth] = useState<HealthResponse | null>(null);
   const [healthLoading, setHealthLoading] = useState(true);
@@ -108,25 +63,22 @@ export default function SettingsPage() {
   }, []);
 
   const displayName =
-    customDisplayName || auth?.user?.full_name || "PredictRX Clinician";
+    customDisplayName ??
+    storedPrefs.displayName ??
+    auth?.user?.full_name ??
+    "PredictRX Clinician";
 
   const handleSave = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (typeof window !== "undefined") {
-      try {
-        const nextPrefs: WorkspacePreferences = {
-          displayName: customDisplayName.trim() || undefined,
-          department: department.trim() || DEFAULT_PREFS.department,
-          defaultBackbone,
-          themeMode,
-          notifyVtdr,
-          notifyLowConf,
-        };
-        window.localStorage.setItem(PREFS_STORAGE_KEY, JSON.stringify(nextPrefs));
-      } catch {
-        // Ignore storage quota restrictions cleanly.
-      }
-    }
+    saveWorkspacePreferences({
+      displayName: displayName.trim() || undefined,
+      department:
+        department.trim() || DEFAULT_WORKSPACE_PREFERENCES.department,
+      defaultBackbone: normalizeModelVariant(defaultBackbone),
+      themeMode,
+      notifyVtdr,
+      notifyLowConf,
+    });
     setSavedNotice(true);
     window.setTimeout(() => setSavedNotice(false), 3000);
   };
@@ -160,14 +112,16 @@ export default function SettingsPage() {
           <Input
             label="Clinical Unit / Department"
             value={department}
-            onChange={(e) => setDepartment(e.target.value)}
+            onChange={(e) => setDepartmentDraft(e.target.value)}
           />
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <Select
-              label="Preferred Model Variant"
+              label="Preferred AI Model Variant"
               value={defaultBackbone}
-              onChange={(e) => setDefaultBackbone(e.target.value)}
+              onChange={(e) =>
+                setBackboneDraft(normalizeModelVariant(e.target.value))
+              }
               options={[
                 { value: "efficientnet_b0", label: "EfficientNet-B0 + CBAM" },
                 { value: "densenet121", label: "DenseNet121 + CBAM" },
@@ -177,7 +131,7 @@ export default function SettingsPage() {
             <Select
               label="Theme Preference"
               value={themeMode}
-              onChange={(e) => setThemeMode(e.target.value)}
+              onChange={(e) => setThemeDraft(e.target.value)}
               options={[
                 { value: "light", label: "Light Medical SaaS (Default)" },
               ]}
@@ -192,7 +146,7 @@ export default function SettingsPage() {
               <input
                 type="checkbox"
                 checked={notifyVtdr}
-                onChange={(e) => setNotifyVtdr(e.target.checked)}
+                onChange={(e) => setNotifyVtdrDraft(e.target.checked)}
                 className="h-4 w-4 rounded accent-[#2563EB]"
               />
               <span>Highlight Vision-Threatening DR (Grade ≥ 3) alerts</span>
@@ -201,7 +155,7 @@ export default function SettingsPage() {
               <input
                 type="checkbox"
                 checked={notifyLowConf}
-                onChange={(e) => setNotifyLowConf(e.target.checked)}
+                onChange={(e) => setNotifyLowConfDraft(e.target.checked)}
                 className="h-4 w-4 rounded accent-[#2563EB]"
               />
               <span>Flag predictions below 70% confidence for manual review</span>

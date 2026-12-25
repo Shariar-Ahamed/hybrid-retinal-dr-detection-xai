@@ -378,4 +378,77 @@ describe("PredictRX API client & config", () => {
       true
     );
   });
+
+  it("rotates stale CSRF header after 401 refresh and recovers from 403 csrf_validation_failed", async () => {
+    let postCalls = 0;
+    const sentCsrfHeaders: Array<string | undefined> = [];
+    const fetchMock = vi.fn().mockImplementation((input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url.endsWith("/api/v1/auth/csrf")) {
+        return Promise.resolve(
+          new Response(JSON.stringify({ csrf_token: "csrf-live-cookie" }), {
+            status: 200,
+            headers: { "Content-Type": "application/json" },
+          })
+        );
+      }
+      if (url.endsWith("/api/v1/auth/refresh")) {
+        return Promise.resolve(
+          new Response(JSON.stringify({ csrf_token: "csrf-rotated" }), {
+            status: 200,
+            headers: { "Content-Type": "application/json" },
+          })
+        );
+      }
+      if (url.endsWith("/api/v1/analysis")) {
+        postCalls += 1;
+        const headers = (init?.headers ?? {}) as Record<string, string>;
+        sentCsrfHeaders.push(headers["X-CSRF-Token"]);
+        if (postCalls === 1) {
+          return Promise.resolve(
+            new Response(
+              JSON.stringify({
+                detail: {
+                  code: "authentication_required",
+                  message: "Expired.",
+                },
+              }),
+              { status: 401, headers: { "Content-Type": "application/json" } }
+            )
+          );
+        }
+        if (postCalls === 2) {
+          return Promise.resolve(
+            new Response(
+              JSON.stringify({
+                detail: {
+                  code: "csrf_validation_failed",
+                  message: "Invalid CSRF protection token.",
+                },
+              }),
+              { status: 403, headers: { "Content-Type": "application/json" } }
+            )
+          );
+        }
+        return Promise.resolve(
+          new Response(JSON.stringify({ ok: true }), {
+            status: 200,
+            headers: { "Content-Type": "application/json" },
+          })
+        );
+      }
+      return Promise.reject(new Error(`Unexpected URL: ${url}`));
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const res = await apiRequestJson<{ ok: boolean }>("/api/v1/analysis", {
+      method: "POST",
+      credentials: "include",
+      headers: { "X-CSRF-Token": "csrf-stale" },
+    });
+
+    expect(res.ok).toBe(true);
+    expect(postCalls).toBe(3);
+    expect(sentCsrfHeaders).toEqual(["csrf-stale", "csrf-rotated", "csrf-live-cookie"]);
+  });
 });

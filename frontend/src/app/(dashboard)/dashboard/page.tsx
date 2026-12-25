@@ -29,6 +29,7 @@ import { DrDistributionChart } from "@/components/dashboard/DrDistributionChart"
 import { ICDR_STAGES } from "@/constants/icdr";
 import { fetchBackendHealth } from "@/lib/api/analysis";
 import { ApiClientError } from "@/lib/api/client";
+import { fetchMyScans } from "@/lib/api/scans";
 import type { HealthResponse } from "@/lib/api/types";
 import {
   useRealAnalyses,
@@ -43,6 +44,7 @@ function DashboardContent() {
   const [health, setHealth] = useState<HealthResponse | null>(null);
   const [healthError, setHealthError] = useState<string | null>(null);
   const [healthLoading, setHealthLoading] = useState(true);
+  const [persistedScanCount, setPersistedScanCount] = useState<number | null>(null);
 
   const [search, setSearch] = useState("");
   const [stageFilter, setStageFilter] = useState("ALL");
@@ -68,6 +70,27 @@ function DashboardContent() {
 
     return () => controller.abort();
   }, []);
+
+  useEffect(() => {
+    if (!auth?.user) {
+      return;
+    }
+    const controller = new AbortController();
+    fetchMyScans({ limit: 50 }, controller.signal)
+      .then((res) => {
+        if (!controller.signal.aborted) {
+          setPersistedScanCount(
+            typeof res.total === "number" ? res.total : res.items.length
+          );
+        }
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) {
+          setPersistedScanCount(null);
+        }
+      });
+    return () => controller.abort();
+  }, [auth?.user]);
 
   const todayDisplay = useMemo(
     () =>
@@ -193,6 +216,8 @@ function DashboardContent() {
     },
   ];
 
+  const visiblePersistedScanCount = auth?.user ? persistedScanCount : null;
+
   return (
     <div className="space-y-6">
       {/* A. Welcome Header */}
@@ -261,10 +286,26 @@ function DashboardContent() {
           icon={<ShieldAlert className="h-5 w-5" aria-hidden="true" />}
         />
         <StatCard
-          label="Patient Database"
-          value="N/A"
-          sublabel="No persistent DB connected"
-          accent="success"
+          label="PostgreSQL Database"
+          value={
+            healthLoading
+              ? "..."
+              : visiblePersistedScanCount !== null
+                ? visiblePersistedScanCount
+                : health?.database?.connected
+                  ? "Connected"
+                  : health?.database?.configured
+                    ? "Offline"
+                    : "Session Only"
+          }
+          sublabel={
+            visiblePersistedScanCount !== null
+              ? "Persisted scans in Railway DB"
+              : health?.database?.connected
+                ? "Railway PostgreSQL 16 connected"
+                : "In-memory session persistence"
+          }
+          accent={health?.database?.connected ? "success" : "warning"}
           icon={<Database className="h-5 w-5" aria-hidden="true" />}
         />
       </div>

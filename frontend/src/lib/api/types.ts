@@ -231,6 +231,17 @@ export interface HealthResponse {
     cuda_available: boolean;
     device_name: string;
   };
+  database?: {
+    configured: boolean;
+    connected: boolean;
+    status: string;
+  } | null;
+  storage?: {
+    backend: string;
+    ready: boolean;
+    durable: boolean;
+    status: string;
+  } | null;
 }
 
 export interface BackendStructuredErrorBody {

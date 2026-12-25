@@ -3,26 +3,33 @@
 ## 🌐 Important Live Links
 
 - **Live Clinical Platform (Custom Domain):** https://xai.shariarahamed.com/
+- **Live Retinal Screening Workspace:** https://xai.shariarahamed.com/analyze
+- **Live Clinical Knowledge Base (RAG):** https://xai.shariarahamed.com/knowledge-base
 - **Live Next.js App (Vercel):** https://hybrid-retinal-dr-detection-xai.vercel.app/
 - **Live FastAPI Backend API (Hugging Face):** https://shariar-ahamed-retinarag-api.hf.space
 - **Interactive Swagger API Docs:** https://shariar-ahamed-retinarag-api.hf.space/docs
 - **Backend Health Endpoint:** https://shariar-ahamed-retinarag-api.hf.space/api/v1/health
+- **Carotid cIMT Marker Endpoint (POST):** https://shariar-ahamed-retinarag-api.hf.space/api/v1/carotid-marker
 - **Hugging Face Space Repo:** https://huggingface.co/spaces/shariar-ahamed/retinarag-api
 - **Live Streamlit App (Standalone):** https://hybrid-retinal-dr-detection-xai.streamlit.app/
 - **GitHub Source Repository:** https://github.com/Shariar-Ahamed/hybrid-retinal-dr-detection-xai
 - **APTOS 2019 Dataset (Kaggle):** https://www.kaggle.com/competitions/aptos2019-blindness-detection
+- **China-Fundus-CIMT Dataset (Springer Nature / Figshare):** https://springernature.figshare.com/articles/dataset/High-resolution_fundus_images_for_ophthalmomics_and_early_cardiovascular_disease_prediction_China_Fundus_Carotid_Intima-Media_Thickness_dataset/27907056
 
 | Service / Resource | Live URL | Purpose |
 | :--- | :--- | :--- |
 | **PredictRX Clinical UI (Custom Domain)** | https://xai.shariarahamed.com/ | Primary Next.js 16 + TypeScript + Tailwind clinical workstation |
+| **Live Retinal Screening & Carotid View** | https://xai.shariarahamed.com/analyze | Upload retinal fundus scans for DR grading, Grad-CAM++, Dual RAG & Carotid marker |
+| **Live Clinical Knowledge Base RAG** | https://xai.shariarahamed.com/knowledge-base | Direct WHO / ICO / IDF / PMC guideline Q&A (`BAAI/bge-small-en-v1.5` + `BM25`) |
 | **Vercel Deployment URL** | https://hybrid-retinal-dr-detection-xai.vercel.app/ | Vercel hosting endpoint (redirects to custom domain) |
-| **FastAPI v1 Inference & Auth API (HF Space)** | https://shariar-ahamed-retinarag-api.hf.space | PyTorch CBAM, Grad-CAM++, 408-case FAISS Visual RAG, Clinical RAG, RBAC Auth & PostgreSQL backend |
-| **Interactive Swagger API Docs** | https://shariar-ahamed-retinarag-api.hf.space/docs | Live OpenAPI endpoint explorer (`/api/v1/analysis`, `/api/v1/clinical-rag/query`, `/api/v1/reports/pdf`) |
+| **FastAPI v1 Inference & Auth API (HF Space)** | https://shariar-ahamed-retinarag-api.hf.space | PyTorch CBAM, Grad-CAM++, 408-case FAISS Visual RAG, Clinical RAG, Carotid cIMT, RBAC Auth & PostgreSQL backend |
+| **Interactive Swagger API Docs** | https://shariar-ahamed-retinarag-api.hf.space/docs | Live OpenAPI endpoint explorer (`/api/v1/analysis`, `/api/v1/carotid-marker`, `/api/v1/clinical-rag/query`, `/api/v1/reports/pdf`) |
 | **Backend Health Endpoint** | https://shariar-ahamed-retinarag-api.hf.space/api/v1/health | Real-time status of checkpoints, PostgreSQL, storage & device |
 | **Hugging Face Space Repository** | https://huggingface.co/spaces/shariar-ahamed/retinarag-api | Hugging Face Gradio-mounted FastAPI Space (ZeroGPU compatible) |
 | **Streamlit Workstation (Standalone)** | https://hybrid-retinal-dr-detection-xai.streamlit.app/ | All-in-one Python Streamlit clinical demo |
 | **GitHub Source Repository** | https://github.com/Shariar-Ahamed/hybrid-retinal-dr-detection-xai | Active codebase (`main` auto-deploys `frontend/` to Vercel) |
 | **APTOS 2019 Dataset (Kaggle)** | https://www.kaggle.com/competitions/aptos2019-blindness-detection | 5-stage ICDR retinal fundus benchmark dataset |
+| **China-Fundus-CIMT Dataset (Figshare)** | https://springernature.figshare.com/articles/dataset/High-resolution_fundus_images_for_ophthalmomics_and_early_cardiovascular_disease_prediction_China_Fundus_Carotid_Intima-Media_Thickness_dataset/27907056 | High-resolution fundus + carotid intima-media thickness dataset (`DOI: 10.6084/m9.figshare.27907056`) |
 
 <p align="center">
   <img src="https://img.shields.io/badge/Competition-AI%20Builders%20Congress-0ea5e9">
@@ -107,13 +114,17 @@ graph TD
 4. **Clinical PDF Reports (`backend/app/api/v1/reports.py`, `app/report_generator.py`)**
    - Generates structured **ReportLab** clinical DR triage PDFs with severity badges, side-by-side fundus & Grad-CAM++ visuals, safeguard notices, and citations.
 
-5. **Standalone Streamlit Workstation (`app/app.py`)**
+5. **Experimental Carotid cIMT Risk Marker (`backend/app/api/v1/carotid.py`, `carotid_service.py`, `models/retina_cimt.pth`):**
+   - Evaluates carotid artery wall thickening risk (`0–1` score, cut-off `0.5675`, retinal attention overlay) via `POST /api/v1/carotid-marker` alongside DR screening (`CarotidMarkerCard.tsx`), benchmarked on `411` held-out **China-Fundus-CIMT** patients (`Image AUC 0.785`, `Age+Sex AUC 0.833`).
+
+6. **Standalone Streamlit Workstation (`app/app.py`)**
    - Maintained alongside the Next.js + FastAPI platform for standalone single-process demos, including an interactive **PredictRx SVG Knowledge Graph** (`app/knowledge_graph.py`).
 
 ---
 
-## 📊 Dataset Setup — APTOS 2019 Blindness Detection
+## 📊 Datasets Used & Setup
 
+### 1. APTOS 2019 Blindness Detection (DR Grading)
 1. Download the dataset from Kaggle:  
    **https://www.kaggle.com/competitions/aptos2019-blindness-detection**
 2. Extract `train.csv` and `train_images/` into `data/aptos2019/` (or mount in Google Colab / Kaggle).
@@ -121,6 +132,14 @@ graph TD
    ```bash
    python src/preprocess.py --aptos-dir data/aptos2019
    ```
+
+### 2. IDRiD Disease Grading Corpus (Visual Vector DB)
+- Pre-extracted `408` verified retinal reference cases (`CC BY 4.0`, `1280-D` CBAM embeddings) indexed in `backend/data/visual_index/visual.index`.
+
+### 3. China-Fundus-CIMT Dataset (Experimental Carotid Risk Marker)
+- **Dataset Source (Springer Nature / Figshare):**  
+  **https://springernature.figshare.com/articles/dataset/High-resolution_fundus_images_for_ophthalmomics_and_early_cardiovascular_disease_prediction_China_Fundus_Carotid_Intima-Media_Thickness_dataset/27907056**  
+  (`DOI: 10.6084/m9.figshare.27907056` — pre-trained checkpoint saved at `models/retina_cimt.pth` + calibration in `models/retina_cimt.json`).
 
 ---
 

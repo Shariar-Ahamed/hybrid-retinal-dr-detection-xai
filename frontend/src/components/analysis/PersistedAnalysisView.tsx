@@ -15,6 +15,7 @@ import {
   ShieldAlert,
   SlidersHorizontal,
 } from "lucide-react";
+import { CarotidMarkerCard } from "@/components/analysis/CarotidMarkerCard";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -346,6 +347,13 @@ export function PersistedAnalysisView({
           )}
         </Card>
       </div>
+
+      {stage && detail.confidence_percentage !== null && detail.scan.image_url && (
+        <CarotidMarkerCard
+          imageUrl={scanImageSrc}
+          fileName={detail.scan.original_filename || "retinal-scan.png"}
+        />
+      )}
 
       {/* Persisted Private Grad-CAM Panel */}
       <Card padding="md">

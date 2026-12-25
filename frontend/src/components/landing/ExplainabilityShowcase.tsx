@@ -43,7 +43,7 @@ export function ExplainabilityShowcase() {
               </div>
 
               {/* View Mode Switcher */}
-              <div className="inline-flex rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-1 self-start">
+              <div className="inline-flex flex-wrap max-w-full rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-1 self-start">
                 {(
                   [
                     { id: "overlay", label: "Overlay View" },

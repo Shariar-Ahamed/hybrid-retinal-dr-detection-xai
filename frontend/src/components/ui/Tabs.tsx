@@ -51,7 +51,7 @@ export function Tabs({
     <div
       role="tablist"
       aria-label={ariaLabel}
-      className={`inline-flex flex-wrap items-center gap-1 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-1 ${className}`}
+      className={`inline-flex flex-wrap items-center gap-1 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-1 max-w-full ${className}`}
     >
       {items.map((item, idx) => {
         const isActive = item.id === activeId;

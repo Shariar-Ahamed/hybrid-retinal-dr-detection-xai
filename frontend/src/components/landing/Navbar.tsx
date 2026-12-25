@@ -91,13 +91,20 @@ export function Navbar() {
               </a>
             ))}
           </nav>
-          <div className="grid grid-cols-2 gap-2.5 pt-2 border-t border-[#E2E8F0]">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-2 border-t border-[#E2E8F0]">
             <Link
               href="/login"
               onClick={() => setMobileOpen(false)}
               className="inline-flex h-10 items-center justify-center rounded-xl border border-[#E2E8F0] bg-white text-sm font-semibold text-[#0F172A]"
             >
               Sign In
+            </Link>
+            <Link
+              href="/dashboard"
+              onClick={() => setMobileOpen(false)}
+              className="inline-flex h-10 items-center justify-center rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] text-sm font-semibold text-[#0F172A]"
+            >
+              Dashboard
             </Link>
             <Link
               href="/analyze"

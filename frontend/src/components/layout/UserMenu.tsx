@@ -53,7 +53,7 @@ export function UserMenu({ open, onToggle, onClose }: UserMenuProps) {
       </button>
 
       {open && (
-        <div className="absolute right-0 mt-2 w-64 rounded-2xl border border-[#E2E8F0] bg-white shadow-lg p-2 z-40">
+        <div className="absolute right-0 mt-2 w-64 max-w-[calc(100vw-2rem)] rounded-2xl border border-[#E2E8F0] bg-white shadow-lg p-2 z-40">
           <div className="px-3 py-2 border-b border-[#E2E8F0] mb-1">
             <p className="text-xs font-bold text-[#0F172A] truncate">
               {displayName}

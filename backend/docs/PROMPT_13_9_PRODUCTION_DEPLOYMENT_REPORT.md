@@ -10,12 +10,12 @@
 
 | Phase | Status | Summary |
 |---|---|---|
-| **Phase A** — Manual Infrastructure Readiness | **BLOCKED** | Operator confirmation and dashboard setup required for HF Persistent Storage (`/data`), HF Secrets/Variables, Railway backup & Public TCP Proxy URL, and Vercel env var. |
-| **Phase B** — Final Repository Release Check | **COMPLETED (Audit)** / **PENDING APPROVAL (Commit & Push)** | Branch `dev`, 3 Git LFS checkpoints, Alembic head `0003_scan_analysis_persistence`, and zero tracked secrets verified; awaiting explicit approval to commit and push. |
-| **Phase C** — Railway Migration | **BLOCKED / PENDING APPROVAL** | Blocked on Railway backup confirmation, private `DATABASE_URL` configuration, and explicit migration approval. |
-| **Phase D** — Hugging Face Deployment | **BLOCKED / PENDING APPROVAL** | Blocked on Phase A, Phase B push, and Phase C migration. |
-| **Phase E** — Vercel Deployment | **BLOCKED / PENDING APPROVAL** | Blocked on Phase D backend health & durable `/data` storage verification. |
-| **Phase F** — Final Production Smoke Test (15 Checks) | **BLOCKED** | Blocked on Phase D and Phase E live deployments. |
+| **Phase A** — Manual Infrastructure Readiness | **BLOCKED (Live Verified)** | Live HF Space API probe confirms `shariar-ahamed/retinarag-api` has **no Persistent Storage (`/data`) attached** (`storage: null`), runs `sdk: gradio` with `app_file: app.py`, and needs HF Secrets/Variables + online PostgreSQL backup confirmation. |
+| **Phase B** — Final Repository Release Check | **COMPLETED** | Merged `origin/dev` (`8eaace2`), committed & pushed production readiness release (`8bc326b`), and pushed Linux `/data` `PermissionError` CI fix (`5bd6951`) to `origin/dev`. Zero tracked secrets; 3 Git LFS checkpoints verified. |
+| **Phase C** — Online PostgreSQL Migration | **PENDING OPERATOR VERIFICATION** | Requires operator confirmation of online PostgreSQL backup and running/verifying `alembic upgrade head` (`0003_scan_analysis_persistence`) against the live online `DATABASE_URL`. |
+| **Phase D** — Hugging Face Space Deployment | **NOT SYNCED / BLOCKED** | Live probe of `https://shariar-ahamed-retinarag-api.hf.space/api/v1/health` returned **HTTP 404** because the Space is still running legacy `app_file: app.py` (commit `13de6d59`) instead of `hf_api_entry.py` (or Docker `Dockerfile`), and `/data` persistent storage is not attached. |
+| **Phase E** — Vercel Deployment | **PARTIALLY LIVE / CHECK FAILED ON `dev`** | Production URLs (`https://xai.shariarahamed.com` and `https://hybrid-retinal-dr-detection-xai.vercel.app`) return **HTTP 200**, while GitHub `dev` preview deployments are failing on Vercel (requires Vercel build log / Root Directory `frontend` + `NEXT_PUBLIC_API_BASE_URL` verification). |
+| **Phase F** — Final Production Smoke Test (15 Checks) | **BLOCKED** | Blocked until Phase D deploys `/api/v1/*` on `shariar-ahamed-retinarag-api.hf.space` with live PostgreSQL + `/data` storage and Phase E points cleanly to it. |
 
 ---
 

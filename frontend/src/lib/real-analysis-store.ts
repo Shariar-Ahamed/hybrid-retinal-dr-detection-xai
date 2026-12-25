@@ -30,7 +30,11 @@ let cachedList: StoredRealAnalysis[] = [];
 const EMPTY_LIST: StoredRealAnalysis[] = [];
 
 function rebuildCachedList(): void {
-  cachedList = Array.from(memoryStore.values()).sort((a, b) =>
+  const uniqueById = new Map<string, StoredRealAnalysis>();
+  for (const entry of memoryStore.values()) {
+    uniqueById.set(entry.id, entry);
+  }
+  cachedList = Array.from(uniqueById.values()).sort((a, b) =>
     b.createdAt.localeCompare(a.createdAt)
   );
 }
@@ -95,6 +99,12 @@ export function updateRealAnalysisReviewStatus(
     localReviewStatus: status,
   };
   memoryStore.set(existing.id, updated);
+  if (
+    existing.response.request_id &&
+    existing.response.request_id !== existing.id
+  ) {
+    memoryStore.set(existing.response.request_id, updated);
+  }
   rebuildCachedList();
   if (typeof window !== "undefined") {
     window.dispatchEvent(new Event(STORE_EVENT));

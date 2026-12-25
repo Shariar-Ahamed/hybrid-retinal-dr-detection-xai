@@ -2,6 +2,8 @@ import React, { Suspense } from "react";
 import { ProtectedDashboardGate } from "@/components/auth/AuthProvider";
 import { DashboardShell } from "@/components/layout/DashboardShell";
 
+export const instant = false;
+
 export default function DashboardLayout({
   children,
 }: {

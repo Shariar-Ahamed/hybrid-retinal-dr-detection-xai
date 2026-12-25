@@ -221,14 +221,13 @@ export default function AnalyzePage() {
   useEffect(() => {
     if (!isPatientUploader) return;
     const controller = new AbortController();
-    Promise.all([
-      fetchMyPatientProfile(controller.signal),
-      fetchMyConsents(controller.signal),
-    ])
-      .then(([profileRes, consentRes]) => {
+    fetchMyPatientProfile(controller.signal)
+      .then((profileRes) => {
         setMyProfile(profileRes);
-        setMyConsents(consentRes);
-        setPatientContextError(null);
+        return fetchMyConsents(controller.signal).then((consentRes) => {
+          setMyConsents(consentRes);
+          setPatientContextError(null);
+        });
       })
       .catch((err) => {
         if (err instanceof ApiClientError && err.code === "request_cancelled") {

@@ -35,7 +35,7 @@ def test_normalize_database_url_adds_ssl_for_cloud_and_strips_pooler_channel_bin
 
 
 def test_create_db_engine_disables_psycopg_prepared_statements_for_poolers() -> None:
-    settings = Settings(environment="test")
+    settings = Settings(_env_file=None, environment="test")
     with patch("backend.app.core.database.create_engine") as mock_create:
         create_db_engine("postgresql://demo_user@db.example.com:6543/app", settings)
         _, kwargs = mock_create.call_args
@@ -45,11 +45,11 @@ def test_create_db_engine_disables_psycopg_prepared_statements_for_poolers() -> 
 
 
 def test_cross_origin_cookie_samesite_defaults_to_none_in_production() -> None:
-    prod = Settings(environment="production", auth_jwt_secret="x" * 40)
+    prod = Settings(_env_file=None, environment="production", auth_jwt_secret="x" * 40)
     assert prod.effective_cookie_secure is True
     assert prod.effective_cookie_samesite == "none"
 
-    dev = Settings(environment="development")
+    dev = Settings(_env_file=None, environment="development")
     assert dev.effective_cookie_secure is False
     assert dev.effective_cookie_samesite == "lax"
 

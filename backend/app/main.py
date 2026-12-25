@@ -77,58 +77,73 @@ def _build_visual_rag_service(
     )
 
 
+def initialize_app_state(
+    fastapi_app: FastAPI,
+    settings: Settings,
+    *,
+    run_startup_tasks: bool = True,
+) -> DatabaseSessionManager:
+    """Populate FastAPI app.state services, optionally running migrations and warmups."""
+    fastapi_app.state.settings = settings
+    db_manager = DatabaseSessionManager(settings=settings)
+    if (
+        run_startup_tasks
+        and db_manager.configured
+        and (
+            settings.db_auto_init_on_startup
+            or settings.environment in ("production", "staging")
+        )
+    ):
+        raw_db_url = settings.get_database_url()
+        if raw_db_url:
+            run_alembic_migrations(raw_db_url)
+    fastapi_app.state.db_manager = db_manager
+    fastapi_app.state.storage_service = build_storage_service(settings)
+    model_service = ModelService(
+        model_dir=settings.model_dir,
+        default_variant=settings.default_model_variant,
+        device_preference=settings.device,
+    )
+    if run_startup_tasks and settings.auto_load_model_on_startup:
+        # Never crash API startup if a checkpoint is missing or corrupted;
+        # readiness status is surfaced safely via GET /api/v1/health.
+        model_service.load_model(
+            variant=settings.default_model_variant,
+            raise_on_error=False,
+        )
+    fastapi_app.state.model_service = model_service
+    val_svc = ImageValidationService()
+    fastapi_app.state.image_validation_service = val_svc
+    fastapi_app.state.gradcam_service = GradCAMService()
+
+    clinical_rag_service = _build_clinical_rag_service(settings)
+    if run_startup_tasks and settings.rag_auto_initialize_on_startup:
+        clinical_rag_service.initialize(raise_on_error=False)
+    fastapi_app.state.clinical_rag_service = clinical_rag_service
+
+    visual_rag_svc = _build_visual_rag_service(
+        settings,
+        model_service=model_service,
+        validation_service=val_svc,
+        load_index=(run_startup_tasks and settings.visual_auto_load_index_on_startup),
+    )
+    fastapi_app.state.visual_rag_service = visual_rag_svc
+    fastapi_app.state.analysis_orchestrator = AnalysisOrchestrator(
+        model_service=model_service,
+        gradcam_service=fastapi_app.state.gradcam_service,
+        visual_rag_service=visual_rag_svc,
+        clinical_rag_service=clinical_rag_service,
+    )
+    return db_manager
+
+
 def create_app(custom_settings: Optional[Settings] = None) -> FastAPI:
     """Create and configure the FastAPI application instance."""
     settings = custom_settings or get_settings()
 
     @asynccontextmanager
     async def lifespan(fastapi_app: FastAPI):
-        fastapi_app.state.settings = settings
-        db_manager = DatabaseSessionManager(settings=settings)
-        if db_manager.configured and (
-            settings.db_auto_init_on_startup
-            or settings.environment in ("production", "staging")
-        ):
-            raw_db_url = settings.get_database_url()
-            if raw_db_url:
-                run_alembic_migrations(raw_db_url)
-        fastapi_app.state.db_manager = db_manager
-        fastapi_app.state.storage_service = build_storage_service(settings)
-        model_service = ModelService(
-            model_dir=settings.model_dir,
-            default_variant=settings.default_model_variant,
-            device_preference=settings.device,
-        )
-        if settings.auto_load_model_on_startup:
-            # Never crash API startup if a checkpoint is missing or corrupted;
-            # readiness status is surfaced safely via GET /api/v1/health.
-            model_service.load_model(
-                variant=settings.default_model_variant,
-                raise_on_error=False,
-            )
-        fastapi_app.state.model_service = model_service
-        val_svc = ImageValidationService()
-        fastapi_app.state.image_validation_service = val_svc
-        fastapi_app.state.gradcam_service = GradCAMService()
-
-        clinical_rag_service = _build_clinical_rag_service(settings)
-        if settings.rag_auto_initialize_on_startup:
-            clinical_rag_service.initialize(raise_on_error=False)
-        fastapi_app.state.clinical_rag_service = clinical_rag_service
-
-        visual_rag_svc = _build_visual_rag_service(
-            settings,
-            model_service=model_service,
-            validation_service=val_svc,
-            load_index=settings.visual_auto_load_index_on_startup,
-        )
-        fastapi_app.state.visual_rag_service = visual_rag_svc
-        fastapi_app.state.analysis_orchestrator = AnalysisOrchestrator(
-            model_service=model_service,
-            gradcam_service=fastapi_app.state.gradcam_service,
-            visual_rag_service=visual_rag_svc,
-            clinical_rag_service=clinical_rag_service,
-        )
+        db_manager = initialize_app_state(fastapi_app, settings, run_startup_tasks=True)
         try:
             yield
         finally:
@@ -142,34 +157,7 @@ def create_app(custom_settings: Optional[Settings] = None) -> FastAPI:
     )
 
     # Pre-populate state for non-lifespan test invocations as well
-    application.state.settings = settings
-    application.state.db_manager = DatabaseSessionManager(settings=settings)
-    application.state.storage_service = build_storage_service(settings)
-    pre_model_svc = ModelService(
-        model_dir=settings.model_dir,
-        default_variant=settings.default_model_variant,
-        device_preference=settings.device,
-    )
-    pre_val_svc = ImageValidationService()
-    pre_cam_svc = GradCAMService()
-    pre_crag_svc = _build_clinical_rag_service(settings)
-    pre_vrag_svc = _build_visual_rag_service(
-        settings,
-        model_service=pre_model_svc,
-        validation_service=pre_val_svc,
-        load_index=False,
-    )
-    application.state.model_service = pre_model_svc
-    application.state.image_validation_service = pre_val_svc
-    application.state.gradcam_service = pre_cam_svc
-    application.state.clinical_rag_service = pre_crag_svc
-    application.state.visual_rag_service = pre_vrag_svc
-    application.state.analysis_orchestrator = AnalysisOrchestrator(
-        model_service=pre_model_svc,
-        gradcam_service=pre_cam_svc,
-        visual_rag_service=pre_vrag_svc,
-        clinical_rag_service=pre_crag_svc,
-    )
+    initialize_app_state(application, settings, run_startup_tasks=False)
 
     application.add_middleware(
         CORSMiddleware,

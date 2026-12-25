@@ -7,6 +7,7 @@ and CPU safeguards (`DEVICE=cpu`) initialize cleanly while hosting every `/api/v
 endpoint (Auth, Patients, Scans, Predict, Visual RAG, Clinical RAG, PDF Reports)
 on Hugging Face Free Gradio/ZeroGPU Spaces for the Vercel Next.js frontend.
 """
+from contextlib import asynccontextmanager
 import os
 import sys
 from pathlib import Path
@@ -25,7 +26,7 @@ if str(ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(ROOT_DIR))
 
 from backend.app.core.config import get_settings  # noqa: E402
-from backend.app.main import create_app  # noqa: E402
+from backend.app.main import create_app, initialize_app_state  # noqa: E402
 
 
 def _get_backend_health() -> dict:
@@ -85,7 +86,7 @@ This Space powers the decoupled Next.js clinical platform on Vercel with:
     return demo
 
 
-def build_custom_fastapi_app() -> tuple[App, object]:
+def build_custom_fastapi_app(*, prewarm: bool = False) -> tuple[App, object]:
     """Wrap `backend.app.main:create_app()` routes inside a Gradio `App` (FastAPI subclass)."""
     settings = get_settings()
     base_app = create_app(settings)
@@ -107,13 +108,28 @@ def build_custom_fastapi_app() -> tuple[App, object]:
         allow_methods=["*"],
         allow_headers=["*"],
     )
-    return custom_app, base_app.router.lifespan_context
+
+    if not prewarm:
+        return custom_app, base_app.router.lifespan_context
+
+    # Pre-initialize DB migrations, EfficientNet-B0, BGE Clinical RAG, and 408-case FAISS
+    # BEFORE `demo.launch()` starts uvicorn, avoiding Gradio's 5s Server.run_in_thread timeout.
+    db_manager = initialize_app_state(custom_app, settings, run_startup_tasks=True)
+
+    @asynccontextmanager
+    async def prewarmed_lifespan(_app):
+        try:
+            yield
+        finally:
+            db_manager.dispose()
+
+    return custom_app, prewarmed_lifespan
 
 
 def create_hf_app():
     """Assemble Gradio-mounted FastAPI ASGI app for TestClient / Uvicorn."""
     demo = build_status_demo()
-    custom_app, lifespan_ctx = build_custom_fastapi_app()
+    custom_app, lifespan_ctx = build_custom_fastapi_app(prewarm=False)
     custom_app.router.lifespan_context = lifespan_ctx
     return gr.mount_gradio_app(
         custom_app,
@@ -128,7 +144,7 @@ if __name__ != "__main__" and os.environ.get("RETINARAG_SKIP_IMPORT_APP") != "1"
 
 if __name__ == "__main__":
     demo = build_status_demo()
-    custom_app, lifespan_ctx = build_custom_fastapi_app()
+    custom_app, lifespan_ctx = build_custom_fastapi_app(prewarm=True)
     demo.launch(
         _app=custom_app,
         app_kwargs={"lifespan": lifespan_ctx},

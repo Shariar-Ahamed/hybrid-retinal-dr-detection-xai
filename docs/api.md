@@ -1,64 +1,39 @@
-# API Quick Reference — RetinaRAG Core Interfaces
+# API Quick Reference — PredictRX Retina
 
-This guide provides a concise reference to the programmatic Python interfaces, external LLM calls, and target REST endpoints across RetinaRAG.
-
-For full schemas, payloads, and planned decoupled FastAPI contracts, see [`API_SPEC.md`](./API_SPEC.md).
+For complete request/response contracts, see [`API_SPEC.md`](./API_SPEC.md) or browse the live OpenAPI (Swagger) UI at **https://shariar-ahamed-retinarag-api.hf.space/docs**.
 
 ---
 
-## 1. Deep Learning Model API (`src/models/hybrid_model.py`)
+## 1. Live Production REST Endpoints (`/api/v1`)
 
-```python
-from src.models.hybrid_model import HybridDRPredictor
-
-model = HybridDRPredictor(
-    backbone="efficientnet_b0",  # 'efficientnet_b0' | 'densenet121' | 'resnet50'
-    num_classes=5,
-    pretrained=False,
-    dropout_rate=0.4,
-)
-logits, emb_256d = model.forward_with_embedding(tensor_bchw)
-# logits:   torch.Tensor [B, 5]
-# emb_256d: torch.Tensor [B, 256] (L2-normalized unit vector)
-```
-
----
-
-## 2. Dual Vector DB & Clinical RAG API (`app/rag_engine.py`)
-
-| Class / Function | Signature / Purpose |
-| :--- | :--- |
-| `RetinalVisualVectorDB.query_similar_cases` | `(embedding_256d, predicted_grade, probs, top_k=3) -> List[Dict]` — Returns Top-K verified `APTOS-REF-*` cases with similarity `%` and `grade_match`. |
-| `ClinicalGuidelineRAGEngine.retrieve` | `(query, grade=None, top_k=4) -> List[Dict]` — Searches 12 guideline documents (`ICDR`, `ADA`, `PredictRx`) with grade boosting. |
-| `ClinicalGuidelineRAGEngine.generate_clinical_explanation` | `(grade, grade_name, confidence, similar_cases, hba1c=None, diabetes_years=None, systolic_bp=None, symptoms="", top_k=4, gemini_api_key=None) -> Dict` |
-| `ClinicalGuidelineRAGEngine.answer_clinician_question` | `(question, grade, grade_name, hba1c=None, systolic_bp=None, gemini_api_key=None) -> Dict` |
-| `render_rag_visual_evidence_card` | `(similar_cases, retrieved_chunks, predicted_grade, grade_name, light_theme=False) -> PIL.Image.Image` |
+| Method & Path | Auth / CSRF | Purpose |
+| :--- | :---: | :--- |
+| `GET /api/v1/health` | Public | Model checkpoints, PostgreSQL, device & storage readiness |
+| `GET /api/v1/auth/csrf` | Public | Issue `predictrx_csrf_token` double-submit cookie & token |
+| `POST /api/v1/auth/register` | Public | Self-register a `patient` account + set HttpOnly cookies |
+| `POST /api/v1/auth/login` | Public | Email/password login + set session cookies |
+| `POST /api/v1/auth/refresh` | CSRF + Refresh Cookie | Rotate refresh session & issue fresh access + CSRF tokens |
+| `GET /api/v1/auth/me` | Access Cookie | Return current user profile, roles & clinic memberships |
+| `GET / POST / PATCH /api/v1/patients/me/profile` | Access Cookie (+CSRF) | Patient onboarding demographic & emergency contact profile |
+| `GET / POST /api/v1/patients/me/consents` | Access Cookie (+CSRF) | Grant/view `ai_screening`, `clinical_storage`, etc. consents |
+| `POST /api/v1/analysis` | Access Cookie + CSRF (persisted) | OOD gate + CNN-CBAM + Grad-CAM++ + Visual FAISS + Clinical RAG |
+| `GET /api/v1/patients/me/scans` | Access Cookie | Paginated scan & analysis history from PostgreSQL |
+| `POST /api/v1/clinical-rag/query` | Public | BGE + BM25 (+ optional Gemini 2.5 Flash) WHO/ICO/IDF Q&A |
+| `POST /api/v1/visual-rag/search` | Public | 408-case IDRiD FAISS nearest-neighbor retinal case retrieval |
+| `POST /api/v1/reports/pdf` | Public | Generate ReportLab clinical triage PDF from session result |
+| `GET /api/v1/analysis/{analysis_id}/report.pdf` | Access Cookie | Generate ReportLab clinical triage PDF for persisted analysis |
 
 ---
 
-## 3. Systemic Risk, Safeguards & PDF API (`app/knowledge_graph.py`, `app/report_generator.py`)
+## 2. Optional Gemini Synthesis Configuration (`backend/app/services/clinical_rag_service.py`)
 
-- `compute_systemic_risk_profile(grade, hba1c=None, diabetes_years=None, systolic_bp=None) -> Dict`
-- `evaluate_clinical_safeguards(grade, confidence, model_weights_loaded) -> Dict`
-- `render_knowledge_graph_svg(grade, risk_profile) -> str`
-- `generate_pdf_report(..., original_image, xai_overlay, ...) -> bytes`
-
----
-
-## 4. External Generative LLM Endpoint (`app/rag_engine.py`)
-
-When an optional `GEMINI_API_KEY` is supplied:
-- **Endpoint:** `POST https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={api_key}`
-- **Config:** `temperature = 0.2`, `maxOutputTokens = 450`, `timeout = 8s`
-- **Fallback:** Automatically falls back to the local deterministic clinical synthesizer on network/API errors or empty keys.
+When `GEMINI_API_KEY` is configured as a backend environment secret:
+- **Endpoint:** `POST https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent` (via `x-goog-api-key` header)
+- **Fallback:** Automatically uses deterministic retrieval-only synthesis over retrieved WHO/ICO/IDF/PMC chunks if `GEMINI_API_KEY` is unset or an upstream request fails/times out.
 
 ---
 
-## 5. Planned Decoupled REST Surface (Vercel Frontend ↔ Hugging Face Backend)
+## 3. Core ML & Standalone Interfaces (`src/`, `app/`)
 
-| Method & Path | Purpose | Status |
-| :--- | :--- | :--- |
-| `GET /health` | Check loaded model checkpoints & vector DB backend (`FAISS` / `NumPy`) | Target FastAPI Spec |
-| `POST /api/screen` | Run OOD gate, CNN-CBAM inference, Dual RAG, Knowledge Graph & Risk | Target FastAPI Spec |
-| `POST /api/qa` | Standalone Clinical Guideline RAG Q&A + Knowledge Graph SVG | Target FastAPI Spec |
-| `POST /api/report-pdf` | Compile and stream Zero-PHI ReportLab PDF (`application/pdf`) | Target FastAPI Spec |
+- `HybridDRPredictor(backbone="efficientnet_b0" | "densenet121" | "resnet50")` in [`src/models/hybrid_model.py`](../src/models/hybrid_model.py)
+- Standalone Streamlit RAG & Knowledge Graph helpers in [`app/rag_engine.py`](../app/rag_engine.py), [`app/knowledge_graph.py`](../app/knowledge_graph.py), and [`app/report_generator.py`](../app/report_generator.py).

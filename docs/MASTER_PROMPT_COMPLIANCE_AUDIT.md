@@ -1,41 +1,29 @@
-# Competition & Technical Compliance Audit — RetinaRAG
+# Competition & Technical Compliance Audit — PredictRX Retina
 
-**Audit Scope:** Full codebase inspection of `E:\Git All Repo\hybrid-retinal-dr-detection-xai` against **AI Builders Congress (`HealthSphere AI` → `PredictRx`)** standards and production engineering best practices.
+**Audit Scope:** Full codebase verification across `frontend/`, `backend/`, `src/`, `app/`, and live cloud deployments (`https://xai.shariarahamed.com/` + `https://shariar-ahamed-retinarag-api.hf.space` + Railway PostgreSQL 16).
 
 ---
 
 ## 1. Competition Judging Compliance Matrix
 
-| Criterion | Compliance Status | Verified Evidence in Codebase |
+| Criterion | Status | Verified Evidence in Repository |
 | :--- | :---: | :--- |
-| **Hybrid CNN + CBAM Attention** | ✅ **Compliant** | `HybridDRPredictor` in `src/models/hybrid_model.py` implements `ChannelAttention`, `SpatialAttention (7x7)`, and 3 trained `.pth` checkpoints (`models/`). |
-| **5-Stage ICDR Grading & QWK > 0.85** | ✅ **Compliant** | Hold-out APTOS 2019 validation QWK verified in `README.md` / `app/app.py`: `0.8766` (EfficientNet-B0), `0.8727` (DenseNet121), `0.8588` (ResNet50). |
-| **Dual Vector DB RAG (No Heuristic Heatmaps)** | ✅ **Compliant** | `app/rag_engine.py` implements `RetinalVisualVectorDB` (`256-D` cosine/FAISS) + `ClinicalGuidelineRAGEngine` (`12` ICDR/ADA/PredictRx docs) + interactive Q&A. |
-| **Systemic Knowledge Graph** | ✅ **Compliant** | `app/knowledge_graph.py` integrates `HbA1c`, `Duration`, and `Systolic BP` into a `0–99` score and dynamic SVG graph. |
-| **Responsible AI Safeguards** | ✅ **Compliant** | `validate_retinal_fundus` OOD/blur gate, `evaluate_clinical_safeguards` HITL escalation (`<70%` or `Grade >= 3`), inline citations, and Zero-PHI ReportLab PDF (`app/report_generator.py`). |
-| **Automated Verification** | ✅ **Compliant** | 11/11 unit tests in `tests/test_framework.py`. |
+| **Hybrid CNN + CBAM Attention** | ✅ **Compliant** | `HybridDRPredictor` in `src/models/hybrid_model.py` (`ChannelAttention`, `SpatialAttention (7x7)`) with 3 `.pth` checkpoints in `models/`. |
+| **5-Stage ICDR Grading & QWK > 0.85** | ✅ **Compliant** | Hold-out APTOS 2019 validation QWK verified: `0.8766` (EfficientNet-B0), `0.8727` (DenseNet121), `0.8588` (ResNet50). |
+| **Grad-CAM++ & Real 408-Case Visual FAISS** | ✅ **Compliant** | `gradcam_service.py` computes `cbam_refined_features` attribution; `visual_index_service.py` queries 408 real IDRiD `1280-D` embeddings (`backend/data/visual_index/visual.index`). |
+| **Clinical Guideline RAG (WHO/ICO/IDF/PMC)** | ✅ **Compliant** | `clinical_rag_service.py` uses `BAAI/bge-small-en-v1.5` + `BM25` hybrid retrieval with optional Gemini 2.5 Flash synthesis and strict citation enforcement. |
+| **Consent Governance, RBAC & PostgreSQL 16** | ✅ **Compliant** | 14 tables managed by Alembic (`0001`–`0003`), enforcing versioned Patient Consents (`ai_screening`, `clinical_storage`), clinic memberships, and audit trails. |
+| **Responsible AI Safeguards & PDF Reports** | ✅ **Compliant** | Pre-inference OOD/blur gate, mandatory HITL escalation (`<70%` or `Grade >= 3`), and ReportLab clinical PDF export (`backend/app/api/v1/reports.py`). |
+| **Automated Test Suites** | ✅ **Compliant** | `15 passed` in readiness `pytest`, `11/11` in `tests/test_framework.py`, `45/45` Vitest + `axe-core` + `18/18` Next.js build routes. |
 
 ---
 
-## 2. Technical Audit Findings & Remediation Notes
+## 2. Disclosed Implementation Notes (Complete Transparency)
 
-The following concrete codebase observations are surfaced for cleanup and resubmission hardening:
-
-### Finding A — Visual Vector DB Embeddings Are Centroid Prototypes
-- **Observation:** In `app/rag_engine.py` (`RetinalVisualVectorDB.__init__`), the 10 `APTOS-REF-*` vectors are generated deterministically from seeded centroids (`rng.randn`, `seed=42`) and queried via `0.82 * posterior_anchor + 0.18 * emb_256d`.
-- **Recommendation:** Disclose transparently (done in [`SYNTHETIC_DATA_SPEC.md`](./SYNTHETIC_DATA_SPEC.md)) and upgrade by indexing real CNN-extracted `256-D` vectors from verified APTOS 2019 validation images.
-
-### Finding B — `rag_mode` Dropdown Does Not Alter Retrieval Behavior
-- **Observation:** Both `app/app.py` and `app.py` expose a `RAG Retrieval Mode` selectbox (`Dual Vector DB RAG`, `Clinical Guideline & Medication Safeguard RAG`, `Visual Case-Based Vector Retrieval`), but `query_similar_cases` and `generate_clinical_explanation` always run identically.
-- **Recommendation:** Wire `rag_mode` conditionals to dynamically tailor retrieved outputs and UI panels.
-
-### Finding C — Cross-Platform Entrypoint & Dependency Sync
-- **Observation:**
-  - `README.md` in `E:\Git All Repo\hybrid-retinal-dr-detection-xai` still carries Hugging Face Gradio YAML metadata (`sdk: gradio`, `app_file: app.py`), whereas active live hosting shifted to Streamlit Community Cloud (`https://hybrid-retinal-dr-detection-xai.streamlit.app/`, `Main file path: app/app.py`).
-  - `requirements.txt` lists `streamlit`, `faiss-cpu`, `torch`, `reportlab`, etc., but does not list `gradio` for root `app.py` / `app_gradio.py`.
-  - Root directory contains auxiliary artifacts (`app_gradio.py`, `build_report.py`, `temp/`).
-- **Recommendation:** Align `README.md` top banner/structure with the active Streamlit deployment (`app/app.py`) and archive or remove unused legacy artifacts.
-
-### Finding D — Per-User Concurrency in Gradio (`app.py`)
-- **Observation:** Root `app.py` stores `SESSION_STATS` in a module-global dict rather than `gr.State` (whereas `app/app.py` uses isolated per-browser `st.session_state`).
-- **Recommendation:** Prefer `app/app.py` on Streamlit Cloud for isolated multi-user judging sessions, or migrate `SESSION_STATS` to `gr.State`.
+1. **Knowledge Base Page vs Unified Analysis RAG:**
+   - `/analyze` (`POST /api/v1/analysis`) and `/api/v1/clinical-rag/query` run the real backend **BGE + BM25** Clinical Guideline RAG engine.
+   - `/knowledge-base` currently displays a clearly labeled `"Local Keyword RAG Demo"` over curated guideline entries (`KNOWLEDGE_ARTICLES`) and is tracked in [`TASKS.md`](./TASKS.md) to wire to `/api/v1/clinical-rag/query`.
+2. **Ephemeral vs Persistent Disk Storage on Free HF Tier:**
+   - On Hugging Face Free Gradio Spaces (without a mounted `/data` persistent volume), private scan files are stored ephemerally in `/tmp/predictrx/private` while metadata, probabilities, and user records persist durably in **Railway PostgreSQL 16**.
+3. **Standalone Streamlit Prototype (`app/app.py`):**
+   - Maintained alongside the primary Next.js + FastAPI platform for standalone single-process demos and interactive SVG Knowledge Graph inspection (`app/knowledge_graph.py`).

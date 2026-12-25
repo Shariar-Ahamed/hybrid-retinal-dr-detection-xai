@@ -1,71 +1,58 @@
-# System Architecture — RetinaRAG (Hybrid Retinal DR Detection & Explainable RAG)
+# System Architecture — PredictRX Retina / RetinaRAG
 
-> **Domain:** HealthSphere AI · **Challenge:** PredictRx · **Primary Dataset:** Kaggle APTOS 2019 Blindness Detection
+> **Domain:** HealthSphere AI · **Challenge:** PredictRx · **Primary Live URL:** https://xai.shariarahamed.com/ · **Backend API:** https://shariar-ahamed-retinarag-api.hf.space/docs
 
 ## 1. Architectural Overview
 
-RetinaRAG is an end-to-end clinical decision support workstation designed for automated **5-Stage International Clinical Diabetic Retinopathy (ICDR)** grading, **Dual Vector Database Retrieval-Augmented Generation (RAG)**, **PredictRx Systemic Risk Stratification**, and **Zero-PHI PDF Reporting**.
-
-Rather than relying solely on opaque CNN predictions or fragile pixel-saliency heatmaps, the system couples a **Hybrid CNN + CBAM Dual Attention** vision backbone with two complementary retrieval pillars and a deterministic clinical safeguard supervisor.
+**PredictRX Retina** is an end-to-end, decoupled clinical screening and triage platform for **5-Stage International Clinical Diabetic Retinopathy (ICDR)** grading, **Grad-CAM++ Visual Explainability**, **408-Case IDRiD Visual Vector Retrieval**, **Citation-Grounded Clinical Guideline RAG**, **Patient Consent & RBAC Governance**, and **ReportLab PDF Reporting**.
 
 ```mermaid
 flowchart TD
-    A["Raw Retinal Fundus Image (RGB)"] --> B{"Pre-Inference OOD & Quality Gate<br/>(Contrast, Foreground, R/B Ratio, Laplacian Blur)"}
-    B -- "Invalid / Blurred / Monochrome" --> C["Block Inference & Alert Clinician"]
-    B -- "Valid Fundus Scan" --> D["Retinal Preprocessing<br/>(Black-Border Crop + Ben Graham Normalization 224x224)"]
-    D --> E["HybridDRPredictor Backbone<br/>(EfficientNet-B0 / DenseNet121 / ResNet50)"]
-
-    subgraph CBAM ["Sequential CBAM Dual Attention"]
-        E --> F1["Channel Attention (GAP + GMP + Shared MLP)"]
-        F1 --> F2["Spatial Attention (Mean + Max + 7x7 Conv)"]
-    end
-
-    F2 --> G["Classification & Embedding Head<br/>(5-Stage ICDR Logits + 256-D L2-Normalized Vector)"]
-    G --> H1["Visual Case Vector DB (RetinalVisualVectorDB)<br/>FAISS IndexFlatIP / NumPy Cosine -> Top-3 Reference Cases"]
-    G --> H2["Clinical Guideline Vector DB (ClinicalGuidelineRAGEngine)<br/>TF-IDF + Grade Boost -> Top-K ICDR, ADA, AAO & PredictRx Docs"]
-    H1 --> I["Clinical RAG Synthesizer<br/>(Offline Deterministic Engine or Optional Gemini 2.5 Flash)"]
-    H2 --> I
-    I --> J["PredictRx Knowledge Graph & HITL Safeguards<br/>(HbA1c, Duration, Systolic BP -> 0-99 Risk Score + SVG)"]
-    I --> K["Zero-PHI In-Memory PDF Compiler<br/>(ReportLab Consultation Certificate)"]
+    UI["Next.js 16 + TypeScript UI (Vercel)<br/>https://xai.shariarahamed.com/"] -->|"Same-Origin /api/v1/* Rewrites<br/>(next.config.ts + Auto Refresh/CSRF Sync)"| API["FastAPI v1 + Gradio Prewarmed ASGI (HF Space)<br/>https://shariar-ahamed-retinarag-api.hf.space"]
+    API --> AUTH["JWT HttpOnly Cookies + Double-Submit CSRF + RBAC<br/>(Patient Consent & Clinic Access Control)"]
+    API --> OOD["Pre-Inference OOD & Quality Gate<br/>(Contrast, Foreground, R/B Ratio, Blur)"]
+    OOD -->|"Valid Fundus Scan"| PREP["Retinal Preprocessing<br/>(Border Crop + Ben Graham 224x224)"]
+    PREP --> CNN["HybridDRPredictor (CNN + CBAM)<br/>(EfficientNet-B0 / DenseNet121 / ResNet50)"]
+    CNN -->|"5-Stage ICDR Logits + 1280-D Features"| CAM["Grad-CAM++ on cbam_refined_features"]
+    CNN --> VDB["408-Case Visual Vector DB (FAISS IndexFlatIP)<br/>(IDRiD Disease Grading Reference Cases)"]
+    VDB --> CRAG["Clinical Guideline RAG (BGE + BM25 + Optional Gemini 2.5 Flash)<br/>(WHO / ICO / IDF / PMC Corpus)"]
+    CRAG --> PDF["ReportLab Clinical PDF Export<br/>(/api/v1/reports/pdf & /api/v1/analysis/{id}/report.pdf)"]
+    AUTH --> PG["PostgreSQL 16 + Alembic Migrations<br/>(14 Tables: Users, Patients, Consents, Scans, Analyses, Audit)"]
 ```
 
 ---
 
 ## 2. Repository & Module Topology
 
-| Module Path | Core Responsibility |
+| Module / Directory | Core Responsibility |
 | :--- | :--- |
-| [`src/models/hybrid_model.py`](../src/models/hybrid_model.py) | Implements `ChannelAttention`, `SpatialAttention`, and `HybridDRPredictor` with `forward_with_embedding()` returning `(logits, emb_norm)`. |
-| [`src/preprocess.py`](../src/preprocess.py) | Implements `crop_fundus_borders()`, `apply_ben_graham_preprocessing()`, `apply_clahe_enhancement()`, and stratified 80/10/10 split builder (`generate_aptos2019_metadata()`). |
-| [`src/train.py`](../src/train.py) | CLI training pipeline using `AdamW`, inverse-frequency class weights, `ReduceLROnPlateau` on validation QWK, and checkpointing to `models/best_dr_model_<backbone>.pth`. |
-| [`app/rag_engine.py`](../app/rag_engine.py) | Implements `RetinalVisualVectorDB` (10 verified `APTOS-REF-*` prototypes), `ClinicalGuidelineRAGEngine` (12 clinical/PredictRx docs), and `render_rag_visual_evidence_card()`. |
-| [`app/knowledge_graph.py`](../app/knowledge_graph.py) | Houses `DR_KNOWLEDGE_BASE` (Grades 0–4), `compute_systemic_risk_profile()`, `evaluate_clinical_safeguards()`, and `render_knowledge_graph_svg()`. |
-| [`app/report_generator.py`](../app/report_generator.py) | Ephemeral RAM-only ReportLab PDF generator (`InMemoryImage`, `generate_pdf_report()`). |
-| [`app/database.py`](../app/database.py) | Zero-PHI SQLAlchemy audit log manager (`ScreeningLog`, `DatabaseManager`) supporting `DATABASE_URL` PostgreSQL or automatic in-memory fallback. |
-| [`app/app.py`](../app/app.py) | Custom dark-clinical Streamlit dashboard (includes Linux Bookworm `glib`/`gthread` preload hotfix, camera/file upload, interactive sliders, RAG explorer, and session log). |
-| [`api_server.py`](../api_server.py) | Production FastAPI backend exposing `/health`, `/api/screen`, `/api/qa`, `/api/report-pdf`, and `/api/history` with CORS and model caching. |
-| [`hf_api_entry.py`](../hf_api_entry.py) | Free Hugging Face Gradio + ZeroGPU entrypoint embedding all FastAPI routes via native `demo.launch(_app=custom_app)`. |
-| [`frontend/`](../frontend/package.json) | Decoupled Pure React JS (Vite + `.jsx` + Tailwind CSS) clinical workstation deployed on Vercel (`https://hybrid-retinal-dr-detection-xai.vercel.app/`). |
-| [`tests/`](../tests/test_framework.py) | 21 automated unit & integration tests across `test_framework.py` (11), `test_api_server.py` (5), and `test_hf_api_entry.py` (5). |
+| [`frontend/`](../frontend/package.json) | **Primary Production UI (Vercel):** Next.js 16 + TypeScript + Tailwind CSS (`18` built routes across Landing, Auth, Dashboard, Analyze, Analysis Result, Patients, History, Reports, Knowledge Base, Settings). Same-origin `/api/v1/*` rewrites in `next.config.ts` and automatic `401` token refresh + `403` CSRF recovery in `frontend/src/lib/api/client.ts`. |
+| [`backend/app/`](../backend/app/main.py) | **Production FastAPI `/api/v1/*` Backend:** Auth/RBAC (`auth.py`), Patients & Consents (`patients.py`), Scans (`scans.py`), Unified Analysis (`analysis.py`), Standalone Predict/RAG (`predict.py`, `visual_rag.py`, `clinical_rag.py`), ReportLab PDF (`reports.py`), and Health (`health.py`). |
+| [`backend/alembic/`](../backend/alembic/env.py) | **PostgreSQL 16 Schema & Migrations:** Revisions `0001`–`0003` managing 14 tables with SSL (`sslmode=require`), advisory startup locking, and PgBouncer/proxy compatibility. |
+| [`backend/data/`](../backend/data/visual_index/index_manifest.json) | Pre-built **408-case IDRiD Visual FAISS Index** (`visual.index`) and indexed **WHO / ICO / IDF / PMC** clinical guideline corpus (`BGE + BM25`). |
+| [`hf_api_entry.py`](../hf_api_entry.py) | **Hugging Face Free Space Entrypoint:** Imports `spaces` before `torch`, prewarms DB/models/FAISS before `demo.launch()` (avoiding Gradio's 5s startup timeout), enforces `DEVICE=cpu` safeguard under ZeroGPU, and mounts `/api/v1/*` routes cleanly. |
+| [`src/models/hybrid_model.py`](../src/models/hybrid_model.py) | Implements `ChannelAttention`, `SpatialAttention (7x7)`, and `HybridDRPredictor` backbones (`efficientnet_b0`, `densenet121`, `resnet50`). |
+| [`src/preprocess.py`](../src/preprocess.py) | Black camera-border cropping, Ben Graham illumination normalization (`224x224`), CLAHE, and APTOS 2019 stratified 80/10/10 split builder. |
+| [`app/app.py`](../app/app.py) | **Standalone Streamlit Clinical Workstation:** All-in-one Python Streamlit demo deployed at `https://hybrid-retinal-dr-detection-xai.streamlit.app/` with interactive SVG Knowledge Graph (`app/knowledge_graph.py`). |
+| [`backend/tests/`](../backend/tests/) & [`tests/`](../tests/) | Backend readiness/API pytest suite, core ML/RAG `unittest` suite (`tests/test_framework.py`), and frontend `vitest` suite (`45` tests across `13` files). |
 
 ---
 
-## 3. Deep Learning & Dual Vector DB Data Flow
+## 3. Live Cloud Deployment Topology
 
-1. **Input Safeguard (`validate_retinal_fundus`):** Computes grayscale standard deviation (`>= 12.0`), foreground illumination ratio (`> 15%`), RGB channel separation (`>= 8.0`), warm retinal spectrum (`r_mean >= b_mean * 1.05`), and Laplacian focus variance (`>= 4.0`).
-2. **Preprocessing:** Removes black camera borders (`tol=7`), resizes to `224×224`, applies Gaussian background subtraction (`addWeighted(resized, 4, blurred, -4, 128)`), and normalizes with ImageNet mean/std.
-3. **Dual Feature Output:** `HybridDRPredictor` passes features sequentially through `ChannelAttention(num_features)` and `SpatialAttention(kernel_size=7)`, global average pools, projects to `256-D` (`Linear -> BatchNorm1d -> ReLU`), outputs `emb_norm` (L2 unit vector) and `5-class` logits.
-4. **Vector DB Retrieval:**
-   - **Visual Store:** Combines class-posterior anchor (`0.82`) with normalized `256-D` embedding (`0.18`) and searches `FAISS IndexFlatIP` (or NumPy dot product fallback) across `REFERENCE_RETINAL_CASES`.
-   - **Guideline Store:** Encodes clinician query and patient risk triggers (high HbA1c, hypertension, referable DR) with `TfidfVectorizer(ngram_range=(1, 2))`, boosts matching `grade_tags` (`+0.35`) and exact `ICDR-G<grade>` (`+0.25`), and retrieves Top-K chunks.
-5. **Decoupled Production Architecture (Live):** The production system runs decoupled across **Vercel (`frontend/`: Pure React JS + Vite + Tailwind CSS at `https://hybrid-retinal-dr-detection-xai.vercel.app/`)** and **Hugging Face Spaces (`shariar-ahamed/retinarag-api`: Free Gradio-mounted FastAPI + ZeroGPU at `https://shariar-ahamed-retinarag-api.hf.space`)**, preserving standalone Streamlit Cloud support (`app/app.py`).
+| Layer | Host / Provider | Live URL / Detail |
+| :--- | :--- | :--- |
+| **Frontend UI + API Rewrite Proxy** | Vercel (`main` branch, `frontend/`) | https://xai.shariarahamed.com/ (redirects `hybrid-retinal-dr-detection-xai.vercel.app`) |
+| **Backend ML, RAG & PDF API** | Hugging Face Spaces (`shariar-ahamed/retinarag-api`) | https://shariar-ahamed-retinarag-api.hf.space |
+| **Managed Relational Database** | Railway PostgreSQL 16 | Persistent Users, Patients, Consents, Scans, Analyses & Audit Logs (`DATABASE_URL` secret) |
+| **Standalone Streamlit Demo** | Streamlit Community Cloud | https://hybrid-retinal-dr-detection-xai.streamlit.app/ |
 
 ---
 
 ## 4. Empirical Hold-Out Benchmarks (APTOS 2019 — 366 Val Images)
 
-| Hybrid Architecture | Parameters | Embedding Dim | Hold-Out Val QWK | Val Accuracy | Macro F1 | Best Epoch |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Hybrid EfficientNet-B0 + CBAM** | ~4.0M | `256-D L2` | **0.8766** | **80.87%** | **0.6880** | Epoch 16 / 20 |
-| **Hybrid DenseNet121 + CBAM** | ~7.0M | `256-D L2` | **0.8727** | **78.14%** | **0.6281** | Early Stop 17 |
-| **Hybrid ResNet50 + CBAM** | ~23.5M | `256-D L2` | **0.8588** | **74.86%** | **0.5814** | Early Stop 15 |
+| Hybrid Architecture | Parameters | Hold-Out Val QWK | Val Accuracy | Macro F1 | Best Convergence |
+| :--- | :---: | :---: | :---: | :---: | :--- |
+| **Hybrid EfficientNet-B0 + CBAM** | ~4.0M | **0.8766** | **80.87%** | **0.6880** | Epoch 16 / 20 |
+| **Hybrid DenseNet121 + CBAM** | ~7.0M | **0.8727** | **78.14%** | **0.6281** | Early Stop 17 |
+| **Hybrid ResNet50 + CBAM** | ~23.5M | **0.8588** | **74.86%** | **0.5814** | Early Stop 15 |

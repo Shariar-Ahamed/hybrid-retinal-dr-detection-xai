@@ -42,43 +42,39 @@
 ## 🎯 Problem & Proposed Solution
 
 - **Problem:** Diabetic retinopathy (DR) can progress silently without obvious early symptoms. Delayed screening and limited access to ophthalmologists frequently lead to preventable vision impairment and irreversible blindness.
-- **Proposed Solution:** An end-to-end **Hybrid CNN-CBAM + Dual Vector Database RAG & PredictRx Clinical Screening Platform** that analyzes retinal fundus photographs, classifies 5-stage ICDR diabetic retinopathy severity, explains predictions through **Case-Based Visual Vector Retrieval** and **Citation-Grounded Clinical Guideline RAG**, links retinal biomarkers to systemic/cardiovascular risk via a **Clinical Knowledge Graph**, enforces **documented Responsible AI safeguards**, and prioritizes patients for specialist care.
+- **Proposed Solution:** An end-to-end **Hybrid CNN-CBAM + Grad-CAM++ + Dual Vector Database RAG & Consent-Governed Clinical Screening Platform (`PredictRX Retina`)** built with **Next.js 16 + TypeScript**, **FastAPI `/api/v1/*`**, **FAISS (408 IDRiD reference cases)**, **BGE+BM25 WHO/ICO/IDF Clinical RAG**, **PostgreSQL 16 + Alembic**, and **ReportLab PDF export**.
 
 ---
 
-## 🏆 Competition Alignment — AI Builders Congress (`HealthSphere AI` → `PredictRx`)
+## 🏆 Key Platform Capabilities
 
-| Judging Criterion (100 pts) | Weight | How This Framework Delivers |
-| :--- | :---: | :--- |
-| **Innovation & AI-Native Design** | 20 | Couples **Hybrid CNN + CBAM Dual Attention** (`HybridDRPredictor`) with a **Dual Vector Database RAG Engine** (256-D Visual Case-Based Retrieval + Clinical Guideline & Medication Safeguard RAG) and an interactive **PredictRx Retinal-Systemic Knowledge Graph**. |
-| **Technical Excellence & Architecture** | 20 | Modular PyTorch pipeline with **Ben Graham retinal illumination normalization**, black-border cropping, L2-normalized 256-D penultimate vector embedding extraction, **FAISS / Cosine Vector Indexing**, **Quadratic Weighted Kappa (QWK)** optimization, and automated unit tests (`tests/test_framework.py`). |
-| **Business Value** | 20 | Automates **Referable DR (Grade ≥ 2)** and **Vision-Threatening DR (Grade ≥ 3)** triage prioritization, reducing ophthalmology screening backlogs and providing actionable medication & cardiovascular risk alerts at the point of care. |
-| **Global Scalability & Impact** | 20 | Supports lightweight **EfficientNet-B0 (~4.0M params)** for low-resource rural clinics and smartphone fundus adapters, with 100% offline-capable local Vector DB RAG and instant in-memory PDF reporting. |
-| **Responsible AI & Data Sovereignty** | 20 | **Documented Safeguards:** Pre-inference Retinal Fundus OOD & blur gate, low-confidence & VTDR **Human-in-the-Loop (HITL)** escalation, anti-hallucination inline RAG citations (`[ICDR-G*]`, `[PREDICTRX-MED-*]`), and **Zero-PHI** in-memory processing. |
+| Pillar | What It Delivers |
+| :--- | :--- |
+| **Hybrid CNN-CBAM Vision** | Trains & runs **EfficientNet-B0 (`0.8766` QWK)**, **DenseNet121 (`0.8727` QWK)**, and **ResNet50 (`0.8588` QWK)** with Ben Graham `224×224` illumination normalization for 5-stage ICDR grading. |
+| **Grad-CAM++ Visual Attribution** | Generates interactive `Side-by-Side`, `Overlay`, `Heatmap`, and `Original` explainability views directly from `cbam_refined_features` activations. |
+| **408-Case Visual FAISS + Clinical RAG** | Combines a **408-case IDRiD FAISS `IndexFlatIP` Visual Vector DB (`1280-D`)** with a **`BAAI/bge-small-en-v1.5` + `BM25`** Clinical Guideline RAG engine (WHO, ICO, IDF, PMC + optional **Gemini 2.5 Flash**). |
+| **RBAC, Patient Consent & PostgreSQL 16** | Cookie-based JWT + rotating refresh + CSRF auth (`backend/app/api/v1/auth.py`), automatic silent refresh/CSRF sync (`frontend/src/lib/api/client.ts`), versioned patient consents, medical history separation, and scan persistence across **14 Alembic-managed tables**. |
+| **Responsible AI & Clinical PDF Reports** | Pre-inference Fundus OOD & quality gate (`validation_ood`), automatic **HITL Escalation** (`confidence < 70%` or `Grade >= 3`), and downloadable **ReportLab PDF** clinical screening reports. |
 
 ---
 
-## 🧠 System Architecture (Hybrid CNN-CBAM + Dual Vector DB RAG)
+## 🧠 Production System Architecture
 
 ```mermaid
 graph TD
-    A["Raw Retinal Fundus Image (RGB)"] --> B{"Fundus OOD & Quality Safeguard<br/>(Contrast, Chrominance, Focus Check)"}
-    B -- "Invalid / Blurred / Non-Fundus" --> C["Block Inference & Alert Clinician"]
-    B -- "Valid Fundus Scan" --> D["Retinal Preprocessing<br/>(Border Crop + Ben Graham Normalization)"]
-    D --> E["Pre-Trained CNN Backbone<br/>(EfficientNet-B0 / DenseNet121 / ResNet50)"]
-
-    subgraph CBAM ["Convolutional Block Attention Module (CBAM)"]
-        E --> F1["Channel Attention (GAP + GMP + Shared MLP)"]
-        F1 --> F2["Spatial Attention (Mean + Max + 7x7 Conv)"]
-    end
-
-    F2 --> G["Classification & Embedding Head<br/>(256-D L2-Normalized Vector + 5-Stage ICDR Logits)"]
-    G --> H1["Visual Case Vector DB (FAISS / Cosine)<br/>Top-3 Nearest Verified Reference Cases"]
-    G --> H2["Clinical Guideline & Medication Vector DB<br/>Retrieves ICDR, AAO, ADA, ETDRS & PredictRx Docs"]
-    H1 --> I["Grounded Clinical RAG Synthesizer + Interactive Clinician Q&A"]
+    UI["Next.js 16 + TypeScript UI (Vercel)<br/>https://xai.shariarahamed.com/"] -->|"Same-Origin /api/v1/* Rewrites<br/>(next.config.ts + Auto Refresh/CSRF Sync)"| API["FastAPI v1 Backend (Hugging Face Space)<br/>https://shariar-ahamed-retinarag-api.hf.space"]
+    API --> B["Fundus OOD & Quality Safeguard<br/>(Contrast, Foreground, R/B Ratio, Blur)"]
+    B -- "Invalid / Non-Fundus" --> C["Block Inference & Alert Clinician"]
+    B -- "Valid Fundus Scan" --> D["Retinal Preprocessing<br/>(Border Crop + Ben Graham 224x224)"]
+    D --> E["Hybrid CNN-CBAM Backbone<br/>(EfficientNet-B0 / DenseNet121 / ResNet50)"]
+    E --> F["Grad-CAM++ (cbam_refined_features) + 5-Stage ICDR Logits"]
+    E --> H1["408-Case IDRiD Visual FAISS DB (1280-D)"]
+    E --> H2["Clinical Guideline RAG (BGE + BM25 + Optional Gemini 2.5 Flash)"]
+    F --> I["HITL Safeguards (<70% Conf or VTDR >= G3)"]
+    H1 --> I
     H2 --> I
-    I --> J["PredictRx Clinical Knowledge Graph<br/>(Biomarkers -> Systemic/CV Risk -> Safeguards)"]
-    I --> K["Zero-PHI In-Memory Clinical PDF Report<br/>(ReportLab + Ophthalmologist Sign-Off)"]
+    API --> PG["Railway PostgreSQL 16 + Alembic (14 Tables)<br/>Auth, Consents, Patients, Scans, Analyses & Audit"]
+    I --> K["ReportLab Clinical Screening PDF Export"]
 ```
 
 ---
@@ -97,24 +93,22 @@ graph TD
 
 ## 🔬 Key Technical Components
 
-1. **Hybrid CNN + CBAM + 256-D Embedding Extractor (`src/models/hybrid_model.py`)**
-   - `HybridDRPredictor` couples pre-trained **EfficientNet-B0**, **DenseNet121**, and **ResNet50** backbones with sequential **CBAM Dual Attention**.
-   - `forward_with_embedding(x)` outputs both 5-class ICDR logits and an **L2-normalized 256-dimensional retinal feature embedding** for Vector Database similarity search.
+1. **Hybrid CNN + CBAM Architecture (`src/models/hybrid_model.py`, `backend/app/services/model_service.py`)**
+   - Supports trained **EfficientNet-B0**, **DenseNet121**, and **ResNet50** backbones with sequential **CBAM Dual Attention** (`ChannelAttention` + `SpatialAttention`) and `Grad-CAM++` overlays (`gradcam_service.py`).
 
-2. **Dual Vector Database & Clinical RAG Engine (`app/rag_engine.py`)**
-   - **Pillar 1 — Visual Case-Based Vector DB (`RetinalVisualVectorDB`):** Indexes 256-D retinal embeddings in a **FAISS (`IndexFlatIP`) / Exact Cosine Vector Store** and retrieves the **Top-3 most similar verified clinical reference cases** with cosine similarity scores, lesion profiles, and clinical outcomes.
-   - **Pillar 2 — Clinical Guideline & Medication Safeguard RAG (`ClinicalGuidelineRAGEngine`):** Indexes authoritative ophthalmology, systemic cardiovascular/renal, and pharmacovigilance guidelines (`[ICDR-G0..G4]`, `[PREDICTRX-MED-01..04]`, `[PREDICTRX-CV-01]`, `[PREDICTRX-RENAL-01]`). Retrieves Top-K evidence chunks and synthesizes citation-backed clinical explanations + supports **interactive clinician Q&A** (100% local grounded synthesis by default, with optional live **Gemini 2.5 Flash** API support).
+2. **Dual Vector Database & Clinical RAG Engine (`backend/app/services/`, `app/rag_engine.py`)**
+   - **Pillar 1 — 408-Case Visual FAISS Vector DB (`visual_index_service.py`):** Indexes real `1280-D` IDRiD CBAM retinal representations (`visual.index`) for Top-K cosine similarity matching across all or filtered ICDR grades.
+   - **Pillar 2 — Clinical Guideline RAG (`clinical_rag_service.py`):** Searches indexed **WHO**, **ICO**, **IDF**, and **PMC** ophthalmology documents via **`BAAI/bge-small-en-v1.5` + `BM25`**, with optional live **Gemini 2.5 Flash** grounded synthesis.
 
-3. **Retinal Fundus Preprocessing (`src/preprocess.py`)**
-   - Automatic black camera-border cropping (`crop_fundus_borders`) and **Ben Graham Illumination Normalization** (`apply_ben_graham_preprocessing`).
-   - Stratified **80% Train / 10% Validation / 10% Test** split generator for the **Kaggle APTOS 2019 Blindness Detection** dataset.
+3. **Consent Governance, RBAC & Persistent Clinical Records (`backend/app/`)**
+   - Manages **PostgreSQL 16 + Alembic** persistence (`14` tables), HttpOnly JWT + CSRF double-submit cookies, patient profiles (`PT-*`), medical history separation, versioned consents, and paginated scan history (`SCN-*`).
+   - Next.js uses same-origin `/api/v1/*` rewrites (`frontend/next.config.ts`) plus silent `401` token refresh & `403` CSRF auto-recovery (`frontend/src/lib/api/client.ts`).
 
-4. **PredictRx Clinical Knowledge Graph & Documented Safeguards (`app/knowledge_graph.py`)**
-   - Connects predicted ICDR severity to retinal biomarkers, systemic/cardiovascular risk factors (modified by HbA1c, diabetes duration, and systolic BP), triage priority, and medication/clinical safeguards.
-   - Automatic **HITL Escalation Gate** triggered on low confidence (`< 70%`) or Vision-Threatening DR (`Grade ≥ 3`).
+4. **Clinical PDF Reports (`backend/app/api/v1/reports.py`, `app/report_generator.py`)**
+   - Generates structured **ReportLab** clinical DR triage PDFs with severity badges, side-by-side fundus & Grad-CAM++ visuals, safeguard notices, and citations.
 
-5. **Zero-PHI Clinical PDF Triage Report (`app/report_generator.py`)**
-   - In-memory **ReportLab** PDF generator outputting patient/eye metadata, ICDR grade & referral urgency, side-by-side original fundus and Vector DB RAG Evidence Profile chart, citation-grounded insights, documented safeguards, and an Ophthalmologist sign-off block.
+5. **Standalone Streamlit Workstation (`app/app.py`)**
+   - Maintained alongside the Next.js + FastAPI platform for standalone single-process demos, including an interactive **PredictRx SVG Knowledge Graph** (`app/knowledge_graph.py`).
 
 ---
 
@@ -282,7 +276,7 @@ cd frontend && npx tsc --noEmit && npm run lint && npm test && npm run build
 ## ⚠️ Responsible AI & Medical Disclaimer
 
 > [!WARNING]
-> This platform is an AI-assisted **screening and triage decision-support prototype** developed for research and competition evaluation. It **does not** provide a definitive medical diagnosis. All predicted DR severity grades, Vector DB RAG citations, and systemic risk flags must be reviewed and verified by a qualified ophthalmologist before any clinical action. All image inference, vector retrieval, and PDF generation run strictly in memory with **zero external patient data persistence**.
+> This platform is an AI-assisted **screening and triage decision-support prototype** developed for research and competition evaluation. It **does not** provide a definitive medical diagnosis. All predicted DR severity grades, Grad-CAM++ overlays, Visual/Clinical RAG outputs, and systemic risk flags must be reviewed and verified by a qualified ophthalmologist before any clinical action. Persistent clinical records in the production workspace require explicit patient consent under role-based access control, while the standalone Streamlit app operates in-memory only.
 
 ### License
 Licensed under the **MIT License** — see [`LICENSE`](LICENSE).

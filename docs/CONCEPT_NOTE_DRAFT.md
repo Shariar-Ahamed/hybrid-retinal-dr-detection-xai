@@ -1,27 +1,21 @@
-# Concept Note — RetinaRAG: Explainable AI & PredictRx Clinical Triage for Diabetic Retinopathy
+# Concept Note — PredictRX Retina: Explainable AI & Clinical RAG Triage for Diabetic Retinopathy
 
 ## 1. Background & Clinical Problem
-Diabetic Retinopathy (DR) affects over 100 million people globally and remains a leading cause of preventable blindness in working-age adults. Its microvascular pathology—pericyte loss, microaneurysms, hard exudates, intraretinal hemorrhages, and pathological neovascularization—progresses silently until visual loss becomes acute and often irreversible.
+Diabetic Retinopathy (DR) is a leading cause of preventable blindness among working-age adults with diabetes. Microvascular retinal damage—microaneurysms, hemorrhages, hard exudates, and neovascularization—often progresses without symptoms until irreversible vision loss occurs.
 
-Rural clinics and primary diabetes centers face two compounding gaps:
-1. **Severe Specialist Deficit:** Long referral queues delay timely detection of **Referable DR (ICDR Grade ≥ 2)** and **Vision-Threatening DR (ICDR Grade ≥ 3)**, missing critical 2–4 week treatment windows for Anti-VEGF or panretinal photocoagulation (PRP).
-2. **Opaque AI & Disconnected Pharmacology:** Standard CNN classifiers return bare class labels or coarse heatmaps that clinicians hesitate to trust, without tying retinal findings to systemic glycemic, renal, or cardiovascular risks.
-
----
-
-## 2. Core Innovation: Hybrid CNN-CBAM + Dual Vector DB RAG
-**RetinaRAG** transforms automated retinal screening from a "black-box labeler" into an evidence-backed clinical triage partner:
-
-1. **Pre-Inference Clinical Gate:** Deterministic computer-vision checks screen out monochrome, severely blurred, dark, or non-fundus images before GPU execution.
-2. **Dual-Attention Vision Modeling:** Couples lightweight/clinical CNNs (**EfficientNet-B0**, **DenseNet121**, **ResNet50**) with sequential **CBAM** (Channel + 7×7 Spatial Attention) and **Ben Graham illumination normalization**, reaching **0.8766 QWK** and **80.87% accuracy** on APTOS 2019 hold-out validation.
-3. **Dual Vector Database RAG (Zero-Hallucination XAI):**
-   - **Visual Case Vector DB:** Projects each scan into a **256-D L2-normalized embedding** and retrieves the Top-3 closest verified reference prototypes (`APTOS-REF-*`) showing clinical lesions and outcomes.
-   - **Clinical Guideline Vector DB:** Indexes 12 medical protocols (`ICDR`, `ETDRS`, `AAO`, `ADA`, `PredictRx`) and grounds every recommendation with inline citations (`[ICDR-G*]`, `[PREDICTRX-MED-*]`), running offline deterministically or optionally via Gemini 2.5 Flash.
-4. **PredictRx Systemic Risk & Knowledge Graph:** Combines retinal grade with patient `HbA1c`, `Diabetes Duration`, and `Systolic BP` to compute a **0–99 systemic risk index**, alerting physicians to rapid-HbA1c "early worsening", pioglitazone macular edema risk, and renal `uACR`/`eGFR` screening needs.
+Community clinics and primary diabetes centers face two persistent bottlenecks:
+1. **Severe Specialist Deficit:** Delayed screening leaves **Referable DR (ICDR Grade ≥ 2)** and **Vision-Threatening DR (ICDR Grade ≥ 3)** undetected until emergency thresholds pass.
+2. **Black-Box AI Distrust:** Standalone classifiers output class labels without showing localized lesions, comparable verified patient cases, authoritative guideline citations, or patient-consent governance.
 
 ---
 
-## 3. Responsible AI & Deployment Readiness
-- **Mandatory HITL Escalation:** Flags predictions `<70%` confidence or `Grade >= 3` VTDR for urgent ophthalmologist verification.
-- **Zero-PHI Data Sovereignty:** Processes images and compiles printable ReportLab PDF triage reports exclusively in RAM with zero external patient persistence.
-- **Multi-Environment Scalability:** Lightweight EfficientNet-B0 (~4.0M params, ~18.5 MB) supports Streamlit Community Cloud, offline clinic kiosks, and future decoupled Vercel + FastAPI microservices.
+## 2. Core Innovation: Hybrid CNN-CBAM + Grad-CAM++ + Dual RAG + RBAC Platform
+**PredictRX Retina** delivers an end-to-end production screening workflow at **https://xai.shariarahamed.com/**:
+
+1. **Consent-Governed Clinical Onboarding:** Role-based authentication (`PostgreSQL 16` + HttpOnly JWT + CSRF) with explicit versioned patient consents (`AI Retinal Screening`, `Clinical Record Storage`).
+2. **Pre-Inference OOD & Quality Gate:** Rejects non-retinal photos, monochrome frames, or severely blurred uploads before running neural inference.
+3. **Dual-Attention Grading & Grad-CAM++:** Couples **EfficientNet-B0**, **DenseNet121**, and **ResNet50** with sequential **CBAM** attention and **Ben Graham `224x224` normalization** (reaching **0.8766 QWK** and **80.87% val accuracy** on APTOS 2019), paired with **Grad-CAM++** overlays on `cbam_refined_features`.
+4. **Dual Retrieval Pillars:**
+   - **408-Case Visual FAISS DB (`1280-D`):** Retrieves the closest verified IDRiD retinal reference cases via cosine similarity.
+   - **Clinical Guideline RAG (`BGE + BM25`):** Grounds triage and referral advice directly in **WHO**, **ICO**, **IDF**, and **PMC** ophthalmology documents (with optional Gemini 2.5 Flash synthesis).
+5. **HITL Safeguards & Clinical PDF Export:** Automatically flags low-confidence (`<70%`) and VTDR (`Grade >= 3`) scans for specialist review and generates structured **ReportLab** consultation PDFs.

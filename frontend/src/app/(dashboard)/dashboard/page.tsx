@@ -235,9 +235,9 @@ function DashboardContent() {
   const recentColumns: DataTableColumn<DashboardRecordRow>[] = [
     {
       key: "id",
-      header: "Analysis Ref",
+      header: "Ref",
       render: (row) => (
-        <span className="font-mono text-xs font-bold text-[#2563EB]">
+        <span className="font-mono text-xs font-semibold text-[#2563EB] whitespace-nowrap">
           {row.refLabel}
         </span>
       ),
@@ -246,7 +246,7 @@ function DashboardContent() {
       key: "file",
       header: "Fundus File",
       render: (row) => (
-        <span className="font-semibold text-[#0F172A] whitespace-nowrap">
+        <span className="block max-w-[140px] truncate font-medium text-[#0F172A]">
           {row.fileName}
         </span>
       ),
@@ -262,7 +262,7 @@ function DashboardContent() {
     },
     {
       key: "stage",
-      header: "Predicted DR Stage",
+      header: "DR Stage",
       render: (row) => (
         <StageIndicator
           grade={row.grade}
@@ -273,9 +273,9 @@ function DashboardContent() {
     },
     {
       key: "confidence",
-      header: "Confidence",
+      header: "Conf.",
       render: (row) => (
-        <span className="font-mono text-xs font-semibold text-[#0F172A]">
+        <span className="font-mono text-xs font-medium text-[#0F172A] whitespace-nowrap">
           {row.confidencePct.toFixed(1)}%
         </span>
       ),
@@ -293,7 +293,7 @@ function DashboardContent() {
       render: (row) => (
         <Link
           href={row.href}
-          className="inline-flex items-center gap-1 rounded-lg border border-[#E2E8F0] bg-white px-2.5 py-1 text-xs font-semibold text-[#0F172A] hover:border-[#2563EB] hover:text-[#2563EB]"
+          className="inline-flex items-center gap-1 rounded-lg border border-[#E2E8F0] bg-white px-2.5 py-1 text-xs font-medium text-[#0F172A] hover:border-[#2563EB] hover:text-[#2563EB] whitespace-nowrap"
         >
           <Eye className="h-3.5 w-3.5" aria-hidden="true" />
           Open

@@ -124,6 +124,9 @@ function RealAnalysisResultView({ entry }: { entry: StoredRealAnalysis }) {
   const gradcam = explainability.gradcam;
   const hasRealHeatmap = Boolean(gradcam?.heatmap_data_url);
   const hasRealOverlay = Boolean(gradcam?.overlay_data_url);
+  const isPersistedInDb = Boolean(
+    response.persisted_analysis_id || response.scan_ref || response.analysis_ref
+  );
 
   return (
     <div className="space-y-6">
@@ -135,7 +138,23 @@ function RealAnalysisResultView({ entry }: { entry: StoredRealAnalysis }) {
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           Analyze Another Scan
         </Link>
-        <Badge tone="neutral">Temporary Browser-Session Record (No DB)</Badge>
+        {isPersistedInDb ? (
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge tone="success">
+              Persisted Clinical Record (
+              {response.scan_ref || response.analysis_ref || "PostgreSQL"})
+            </Badge>
+            <Link
+              href="/reports"
+              className="inline-flex items-center gap-1 rounded-lg border border-[#E2E8F0] bg-white px-2.5 py-1 text-xs font-semibold text-[#2563EB] hover:border-[#2563EB]"
+            >
+              <FileText className="h-3.5 w-3.5" aria-hidden="true" />
+              Export PDF
+            </Link>
+          </div>
+        ) : (
+          <Badge tone="neutral">Transient Browser-Session Record</Badge>
+        )}
       </div>
 
       <PageHeader
@@ -353,8 +372,9 @@ function RealAnalysisResultView({ entry }: { entry: StoredRealAnalysis }) {
             </h2>
           </div>
           <p className="text-xs text-[#475569] mb-3">
-            Stored temporarily in browser session memory only (no backend
-            database persistence):
+            {isPersistedInDb
+              ? `Saved to PostgreSQL (${response.scan_ref ?? "Persisted Scan"}). Manage local session review status:`
+              : "Stored in browser session memory for transient inspection:"}
           </p>
           <div className="flex flex-wrap gap-2">
             {(["Pending Review", "Confirmed", "Amended"] as const).map(

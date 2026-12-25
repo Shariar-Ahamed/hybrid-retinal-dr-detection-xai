@@ -34,7 +34,7 @@ export function DataTable<T>({
               {columns.map((col) => (
                 <th
                   key={col.key}
-                  className={`px-4 py-3 text-xs font-semibold uppercase tracking-wider text-[#64748B] whitespace-nowrap ${col.className ?? ""}`}
+                  className={`px-3 py-2.5 text-[11px] font-semibold uppercase tracking-wider text-[#64748B] whitespace-nowrap ${col.className ?? ""}`}
                 >
                   {col.header}
                 </th>
@@ -50,7 +50,7 @@ export function DataTable<T>({
                 {columns.map((col) => (
                   <td
                     key={col.key}
-                    className={`px-4 py-3.5 text-[#334155] align-middle ${col.className ?? ""}`}
+                    className={`px-3 py-3 text-[#334155] align-middle ${col.className ?? ""}`}
                   >
                     {col.render(row)}
                   </td>

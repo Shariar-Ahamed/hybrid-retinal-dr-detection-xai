@@ -26,6 +26,10 @@
   --color-muted: var(--color-muted);
   --font-sans: var(--font-poppins), ui-sans-serif, system-ui, -apple-system, sans-serif;
   --font-mono: var(--font-poppins), ui-sans-serif, system-ui, -apple-system, sans-serif;
+  /* Poppins reads cleaner and less heavy one step lighter on semibold/bold utilities */
+  --font-weight-semibold: 500;
+  --font-weight-bold: 600;
+  --font-weight-extrabold: 700;
 }
 
 html {

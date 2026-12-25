@@ -39,8 +39,16 @@ body {
   overflow-x: hidden;
 }
 
-/* Accessible focus ring for keyboard navigation */
-:focus-visible {
-  outline: 2px solid var(--color-primary);
-  outline-offset: 2px;
+/* Clean focus styling: suppress harsh browser rectangles on form controls while preserving keyboard access */
+@layer base {
+  input,
+  textarea,
+  select {
+    outline: none;
+  }
+
+  :where(a, button, [role="tab"], [tabindex]):focus-visible {
+    outline: 1.5px solid rgba(37, 99, 235, 0.45);
+    outline-offset: 2px;
+  }
 }

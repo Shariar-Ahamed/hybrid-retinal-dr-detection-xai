@@ -41,5 +41,20 @@ export function getApiBaseUrl(): string {
 export function buildApiUrl(path: string): string {
   const base = getApiBaseUrl();
   const normalizedPath = path.startsWith("/") ? path : `/${path}`;
+  if (typeof window !== "undefined") {
+    const currentOrigin = window.location?.origin;
+    // Hugging Face's edge proxy intercepts OPTIONS preflights and omits
+    // Access-Control-Allow-Credentials, causing browsers to reject credentialed
+    // cross-origin requests. Route /api/v1/* through Next.js same-origin rewrites.
+    if (
+      normalizedPath.startsWith(`${API_V1_PREFIX}/`) &&
+      currentOrigin &&
+      currentOrigin.startsWith("http") &&
+      base !== currentOrigin &&
+      base.includes(".hf.space")
+    ) {
+      return normalizedPath;
+    }
+  }
   return `${base}${normalizedPath}`;
 }

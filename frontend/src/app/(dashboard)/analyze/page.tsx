@@ -26,6 +26,7 @@ import { StageIndicator } from "@/components/ui/StageIndicator";
 import { ICDR_STAGES } from "@/constants/icdr";
 import { ApiClientError } from "@/lib/api/client";
 import { fetchBackendHealth, submitUnifiedAnalysis } from "@/lib/api/analysis";
+import { useWorkspacePreferences } from "@/lib/workspace-prefs";
 import {
   fetchClinicPatients,
   fetchMyConsents,
@@ -156,9 +157,11 @@ export default function AnalyzePage() {
     useState<ValidationSummary | null>(null);
 
   // Submission & clinical RAG parameters
+  const workspacePrefs = useWorkspacePreferences();
   const [eyeSide, setEyeSide] = useState<EyeSide>("Right Eye (OD)");
-  const [modelVariant, setModelVariant] =
-    useState<ModelVariant>("efficientnet_b0");
+  const [modelVariantOverride, setModelVariantOverride] =
+    useState<ModelVariant | null>(null);
+  const modelVariant = modelVariantOverride ?? workspacePrefs.defaultBackbone;
   const [clinicalQuestion, setClinicalQuestion] = useState("");
   const [topK, setTopK] = useState("5");
   const [icdrFilter, setIcdrFilter] = useState<string>("ALL");
@@ -862,7 +865,7 @@ export default function AnalyzePage() {
                   name="modelVariant"
                   value={modelVariant}
                   onChange={(e) =>
-                    setModelVariant(e.target.value as ModelVariant)
+                    setModelVariantOverride(e.target.value as ModelVariant)
                   }
                   options={[
                     {

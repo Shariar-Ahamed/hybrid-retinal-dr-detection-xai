@@ -12,7 +12,7 @@ const poppins = Poppins({
 
 export const metadata: Metadata = {
   title:
-    "RetinaRisk AI - Explainable Diabetic Retinopathy and CardioVascular Risk Screening & Triage",
+    "RetinaRisk AI - Diabetic Retinopathy and CardioVascular Risk Screening & Triage",
   description:
     "Clinical decision-support prototype combining Hybrid CNN-CBAM 5-stage ICDR grading, retinal quality gating, Grad-CAM explainability UI, and citation-grounded Clinical RAG.",
 };

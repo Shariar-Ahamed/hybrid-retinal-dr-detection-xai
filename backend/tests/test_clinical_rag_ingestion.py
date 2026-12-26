@@ -12,7 +12,10 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from backend.app.services.rag_ingestion import ClinicalDocumentProcessor  # noqa: E402
+from backend.app.services.rag_ingestion import (  # noqa: E402
+    ClinicalDocumentProcessor,
+    _clean_extracted_text,
+)
 
 
 def _create_sample_pdf(path: Path, pages: list[str]) -> None:
@@ -130,6 +133,41 @@ class TestClinicalDocumentProcessor(unittest.TestCase):
             )
             second = processor.ingest_directory(root)
             self.assertNotEqual(first.corpus_fingerprint, second.corpus_fingerprint)
+
+    def test_corrupted_pdf_diagram_glyphs_and_legal_boilerplate_are_filtered(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            root = Path(tmpdir)
+            pdf_path = root / "noisy_who.pdf"
+            _create_sample_pdf(
+                pdf_path,
+                [
+                    (
+                        "Copyright Notice\n"
+                        "World Intellectual Property Organization. (http://www.wipo.int/amc/en/mediation/rules/)\n"
+                        "ISBN 978-92-890-5532-1. All rights reserved by the publisher.\n"
+                    ),
+                    (
+                        "2. Clinical Classification\n"
+                        "Fig. 2a. Garbled Chart \x1b\x1a\x19\x18\x17\x16\x15\x14\x13\x12\x11\x10\n"
+                        "\uf0b7 Severe NPDR is defined by the 4-2-1 rule and requires prompt retina specialist referral.\n"
+                    ),
+                ],
+            )
+            processor = ClinicalDocumentProcessor(min_chunk_chars=40)
+            result = processor.ingest_directory(root)
+            self.assertEqual(result.errors, [])
+            self.assertEqual(len(result.chunks), 1)
+            content = result.chunks[0].content
+            self.assertIn("4-2-1 rule", content)
+            self.assertNotIn("World Intellectual Property", content)
+            self.assertNotIn("\x1b", content)
+            self.assertNotIn("\uf0b7", content)
+
+            cleaned_direct = _clean_extracted_text(
+                "\uf0b7 Severe NPDR\nGarbled \x1b\x1a\x19\x18\x17\x16"
+            )
+            self.assertIn("• Severe NPDR", cleaned_direct)
+            self.assertNotIn("Garbled", cleaned_direct)
 
 
 if __name__ == "__main__":

@@ -34,6 +34,16 @@ _NUMBERED_HEADING_RE = re.compile(
 _MARKDOWN_HEADING_RE = re.compile(r"^(#{1,4})\s+(.+?)\s*$")
 _SENTENCE_SPLIT_RE = re.compile(r"(?<=[.!?])\s+(?=[A-Z0-9(\[\"'])")
 
+_PUA_BULLET_CHARS = ("\uf0b7", "\uf0a7", "\uf0d8", "\uf076", "\uf0fc")
+_DISALLOWED_GLYPH_RE = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f\ufffd\ue000-\uf8ff]")
+_BOILERPLATE_CHUNK_RE = re.compile(
+    r"(?:world intellectual property organization|wipo\.int/amc/en/mediation|"
+    r"cataloguing-in-publication|all reasonable precautions have been taken|"
+    r"isbn\s*978[-0-9\s]+)",
+    re.IGNORECASE,
+)
+_ALPHA_WORD_RE = re.compile(r"\b[a-zA-Z]{3,}\b")
+
 
 @dataclass(frozen=True)
 class ClinicalDocumentMetadata:
@@ -97,15 +107,52 @@ def _normalize_for_hash(text: str) -> str:
     return re.sub(r"\s+", " ", text.strip().lower())
 
 
+def _normalize_pua_bullets(line: str) -> str:
+    """Convert common PDF Private-Use Area Wingdings/Symbol bullets into standard bullets."""
+    for ch in _PUA_BULLET_CHARS:
+        if ch in line:
+            line = line.replace(ch, "•")
+    return line
+
+
+def _is_garbled_glyph_line(line: str) -> bool:
+    """Detect lines corrupted by non-standard PDF diagram/chart font encodings."""
+    if not line:
+        return False
+    bad_count = sum(
+        1
+        for ch in line
+        if (ord(ch) < 32 and ch not in "\n\r\t")
+        or 0xE000 <= ord(ch) <= 0xF8FF
+        or ord(ch) == 0xFFFD
+    )
+    return bad_count >= 4 or (bad_count / len(line)) > 0.15
+
+
+def _is_valid_clinical_chunk(content: str) -> bool:
+    """Filter remaining non-prose chart strips and front-matter legal boilerplate."""
+    if _BOILERPLATE_CHUNK_RE.search(content):
+        return False
+    alpha_chars = sum(1 for ch in content if ch.isalpha())
+    if (alpha_chars / max(len(content), 1)) < 0.45:
+        return False
+    return len(_ALPHA_WORD_RE.findall(content)) >= 8
+
+
 def _clean_extracted_text(raw_text: str) -> str:
-    """Strip recurring PDF boilerplate headers/footers and clean line breaks."""
+    """Strip recurring PDF boilerplate headers/footers, corrupted diagram lines, and clean breaks."""
     cleaned_lines: List[str] = []
     for raw_line in raw_text.splitlines():
-        line = raw_line.strip()
+        line = _normalize_pua_bullets(raw_line.strip())
         if not line:
             cleaned_lines.append("")
             continue
         if any(pat.match(line) for pat in _BOILERPLATE_LINE_PATTERNS):
+            continue
+        if _is_garbled_glyph_line(line):
+            continue
+        line = _DISALLOWED_GLYPH_RE.sub("", line).strip()
+        if not line:
             continue
         cleaned_lines.append(line)
 
@@ -260,7 +307,7 @@ class ClinicalDocumentProcessor:
             def _flush(sents: List[str]) -> None:
                 nonlocal seq_idx, dup_skipped
                 content = " ".join(sents).strip()
-                if len(content) < self.min_chunk_chars:
+                if len(content) < self.min_chunk_chars or not _is_valid_clinical_chunk(content):
                     return
                 norm_hash = _sha256_bytes(_normalize_for_hash(content).encode("utf-8"))
                 if norm_hash in seen_hashes:
@@ -434,7 +481,7 @@ class ClinicalDocumentProcessor:
         )
 
         fingerprint_parts: List[str] = [
-            f"cfg:{self.target_chars}:{self.max_chars}:{self.min_chunk_chars}:{self.overlap_sentences}"
+            f"cfg:v2:{self.target_chars}:{self.max_chars}:{self.min_chunk_chars}:{self.overlap_sentences}"
         ]
 
         for fpath in files:

@@ -68,9 +68,11 @@ describe("CarotidMarkerCard", () => {
   it("includes credentials when fetching persisted backend scan URLs", async () => {
     const fetchSpy = vi.fn(async (input: RequestInfo | URL) =>
       String(input).includes("/scans/scan-1/image")
-        ? new Response(new Blob(["img"], { type: "image/png" }), {
+        ? ({
+            ok: true,
             status: 200,
-          })
+            blob: async () => new Blob(["img"], { type: "image/png" }),
+          } as Response)
         : new Response(
             JSON.stringify({
               score: 0.41,

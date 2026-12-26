@@ -13,12 +13,12 @@ import {
   FileText,
   ImageOff,
   Loader2,
-  Send,
   ShieldAlert,
   SlidersHorizontal,
   UserCheck,
 } from "lucide-react";
 import { CarotidMarkerCard } from "@/components/analysis/CarotidMarkerCard";
+import { ClinicalFollowUpForm } from "@/components/analysis/ClinicalFollowUpForm";
 import { PersistedAnalysisView } from "@/components/analysis/PersistedAnalysisView";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
@@ -124,11 +124,8 @@ function RealAnalysisResultView({ entry }: { entry: StoredRealAnalysis }) {
     }
   };
 
-  const handleFollowUpSubmit = async (
-    event: React.FormEvent<HTMLFormElement>
-  ) => {
-    event.preventDefault();
-    const cleaned = followUpQuestion.trim();
+  const handleAskFollowUp = async (effectiveQuestion: string) => {
+    const cleaned = effectiveQuestion.trim();
     if (cleaned.length < 3 || followUpLoading) {
       setFollowUpError(
         "Please enter at least 3 characters to query Clinical RAG."
@@ -853,47 +850,17 @@ function RealAnalysisResultView({ entry }: { entry: StoredRealAnalysis }) {
           )}
 
           {/* Direct Follow-up Question Form -> POST /api/v1/clinical-rag/query */}
-          <form
-            onSubmit={handleFollowUpSubmit}
-            className="pt-3 border-t border-[#E2E8F0] space-y-2"
-          >
-            <label
-              htmlFor="followUpRag"
-              className="block text-xs font-semibold text-[#334155]"
-            >
-              Ask a Clinical Guideline Question
-            </label>
-            <div className="flex flex-col sm:flex-row gap-2">
-              <Input
-                id="followUpRag"
-                value={followUpQuestion}
-                onChange={(e) => setFollowUpQuestion(e.target.value)}
-                placeholder="e.g. What are anti-VEGF recommendations for DME?"
-              />
-              <Button
-                type="submit"
-                variant="primary"
-                size="md"
-                className="shrink-0"
-                disabled={followUpLoading}
-              >
-                {followUpLoading ? (
-                  <Loader2
-                    className="h-4 w-4 animate-spin"
-                    aria-hidden="true"
-                  />
-                ) : (
-                  <Send className="h-4 w-4" aria-hidden="true" />
-                )}
-                Ask
-              </Button>
-            </div>
-            {followUpError && (
-              <p role="alert" className="text-xs font-semibold text-[#B91C1C]">
-                {followUpError}
-              </p>
-            )}
-          </form>
+          <ClinicalFollowUpForm
+            inputId="followUpRag"
+            question={followUpQuestion}
+            onQuestionChange={setFollowUpQuestion}
+            onAskQuestion={handleAskFollowUp}
+            loading={followUpLoading}
+            error={followUpError}
+            placeholder="e.g. What are anti-VEGF recommendations for DME?"
+            predictedGrade={prediction.predicted_grade}
+            predictedLabel={prediction.predicted_label}
+          />
         </Card>
 
         {/* Visual RAG Similar Cases */}

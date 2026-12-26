@@ -11,16 +11,15 @@ import {
   FileText,
   ImageOff,
   Loader2,
-  Send,
   ShieldAlert,
   SlidersHorizontal,
 } from "lucide-react";
 import { CarotidMarkerCard } from "@/components/analysis/CarotidMarkerCard";
+import { ClinicalFollowUpForm } from "@/components/analysis/ClinicalFollowUpForm";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { ConfidenceBar } from "@/components/ui/ConfidenceBar";
-import { Input } from "@/components/ui/Input";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { StageIndicator } from "@/components/ui/StageIndicator";
 import { ICDR_STAGES } from "@/constants/icdr";
@@ -98,11 +97,8 @@ export function PersistedAnalysisView({
   const hitlTriggered =
     (detail.confidence_percentage ?? 100) < 70 || (grade !== null && grade >= 3);
 
-  const handleFollowUpSubmit = async (
-    event: React.FormEvent<HTMLFormElement>
-  ) => {
-    event.preventDefault();
-    const cleaned = followUpQuestion.trim();
+  const handleAskFollowUp = async (effectiveQuestion: string) => {
+    const cleaned = effectiveQuestion.trim();
     if (cleaned.length < 3 || followUpLoading) {
       setFollowUpError(
         "Please enter at least 3 characters to query Clinical RAG."
@@ -602,38 +598,17 @@ export function PersistedAnalysisView({
             </p>
           )}
 
-          <form
-            onSubmit={handleFollowUpSubmit}
-            className="pt-3 border-t border-[#E2E8F0] space-y-2"
-          >
-            <label
-              htmlFor="persistedFollowUpRag"
-              className="block text-xs font-semibold text-[#334155]"
-            >
-              Ask a Clinical Guideline Question
-            </label>
-            <div className="flex flex-col sm:flex-row gap-2">
-              <Input
-                id="persistedFollowUpRag"
-                value={followUpQuestion}
-                onChange={(e) => setFollowUpQuestion(e.target.value)}
-                placeholder="e.g. When is urgent referral recommended?"
-              />
-              <Button type="submit" variant="primary" size="md" className="shrink-0" disabled={followUpLoading}>
-                {followUpLoading ? (
-                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                ) : (
-                  <Send className="h-4 w-4" aria-hidden="true" />
-                )}
-                Ask
-              </Button>
-            </div>
-            {followUpError && (
-              <p role="alert" className="text-xs font-semibold text-[#B91C1C]">
-                {followUpError}
-              </p>
-            )}
-          </form>
+          <ClinicalFollowUpForm
+            inputId="persistedFollowUpRag"
+            question={followUpQuestion}
+            onQuestionChange={setFollowUpQuestion}
+            onAskQuestion={handleAskFollowUp}
+            loading={followUpLoading}
+            error={followUpError}
+            placeholder="e.g. When is urgent referral recommended?"
+            predictedGrade={grade}
+            predictedLabel={detail.predicted_label || stage?.name || null}
+          />
         </Card>
 
         {/* Visual RAG + Processing Events Timeline */}

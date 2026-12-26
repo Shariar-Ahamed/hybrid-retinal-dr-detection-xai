@@ -35,7 +35,7 @@ export function WorkflowAndStages() {
 
   return (
     <>
-      {/* 5. How PredictRX Retina Works */}
+      {/* 5. How RetinaRisk AI Works */}
       <section id="workflow" className="scroll-mt-20 py-16 sm:py-20 bg-[#F8FAFC]">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <SectionHeader
@@ -188,7 +188,7 @@ export function WorkflowAndStages() {
 
               <div className="rounded-xl bg-white border border-[#E2E8F0] p-4">
                 <div className="text-xs font-semibold uppercase tracking-wider text-[#64748B] mb-2">
-                  PredictRX Safeguard Note
+                  RetinaRisk Safeguard Note
                 </div>
                 <div className="flex items-start gap-2 text-sm text-[#334155] leading-relaxed">
                   <AlertTriangle

@@ -66,7 +66,7 @@ export default function SettingsPage() {
     customDisplayName ??
     storedPrefs.displayName ??
     auth?.user?.full_name ??
-    "PredictRX Clinician";
+    "RetinaRisk Clinician";
 
   const handleSave = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -187,7 +187,7 @@ export default function SettingsPage() {
             <div className="flex justify-between items-center py-1.5 border-b border-[#E2E8F0]">
               <span className="text-[#64748B]">Application</span>
               <span className="font-bold text-[#0F172A]">
-                {health?.app_name || "PredictRX Retina"}
+                {health?.app_name || "RetinaRisk AI"}
               </span>
             </div>
             <div className="flex justify-between items-center py-1.5 border-b border-[#E2E8F0]">

@@ -60,7 +60,7 @@ export function OverviewAndCapabilities() {
           <SectionHeader
             eyebrow="Product Overview"
             title="Closing the gap between retinal screening and specialist care"
-            description="Diabetic retinopathy often progresses silently until vision is threatened. PredictRX Retina organizes image validation, severity staging, and guideline-backed context into a single clinician-first screening workflow."
+            description="Diabetic retinopathy often progresses silently until vision is threatened. RetinaRisk AI organizes image validation, severity staging, and guideline-backed context into a single clinician-first screening workflow."
           />
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">

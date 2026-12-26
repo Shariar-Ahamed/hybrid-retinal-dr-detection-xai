@@ -32,7 +32,7 @@ const CONSENT_LABELS: Record<ConsentType, { title: string; summary: string }> = 
   clinical_data_storage: {
     title: "Clinical Record Storage",
     summary:
-      "Authorizes longitudinal clinical profile & screening history persistence inside PredictRX.",
+      "Authorizes longitudinal clinical profile & screening history persistence inside RetinaRisk AI.",
   },
   clinic_sharing: {
     title: "Clinic Team Sharing",

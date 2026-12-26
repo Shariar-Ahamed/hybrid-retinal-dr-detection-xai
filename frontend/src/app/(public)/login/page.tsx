@@ -108,7 +108,7 @@ export default function LoginPage() {
             </span>
             <div>
               <h1 className="text-xl font-bold text-[#0F172A]">
-                Sign in to PredictRX Retina
+                Sign in to RetinaRisk AI
               </h1>
               <p className="text-xs text-[#64748B]">
                 HttpOnly cookie authentication backed by PostgreSQL &amp; Argon2id

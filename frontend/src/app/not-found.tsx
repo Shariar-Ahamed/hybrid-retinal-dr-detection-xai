@@ -12,7 +12,7 @@ export default function NotFoundPage() {
         </div>
         <h1 className="text-xl font-bold text-[#0F172A]">Page Not Found</h1>
         <p className="mt-2 text-sm text-[#64748B]">
-          The requested PredictRX Retina route could not be found.
+          The requested RetinaRisk AI route could not be found.
         </p>
         <div className="mt-6 flex flex-wrap justify-center gap-3">
           <Link

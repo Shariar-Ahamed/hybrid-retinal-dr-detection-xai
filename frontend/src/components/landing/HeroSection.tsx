@@ -25,7 +25,7 @@ export function HeroSection({ onStartAnalysis }: HeroSectionProps) {
             </Badge>
 
             <h1 className="text-3xl sm:text-4xl lg:text-[2.85rem] font-extrabold tracking-tight text-[#0F172A] leading-[1.12]">
-              PredictRX Retina —{" "}
+              RetinaRisk AI —{" "}
               <span className="text-[#2563EB]">
                 Explainable Diabetic Retinopathy
               </span>{" "}

@@ -21,10 +21,10 @@ export function Navbar() {
             </span>
             <div className="leading-tight">
               <span className="block text-base font-bold tracking-tight text-[#0F172A]">
-                PredictRX <span className="text-[#2563EB]">Retina</span>
+                RetinaRisk <span className="text-[#2563EB]">AI</span>
               </span>
               <span className="hidden sm:block text-[11px] font-medium text-[#64748B]">
-                RetinaCare AI Screening
+                Clinical Screening Platform
               </span>
             </div>
           </Link>

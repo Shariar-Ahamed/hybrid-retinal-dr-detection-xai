@@ -89,7 +89,7 @@ export function Sidebar({
             {!isCollapsedDesktop && (
               <div className="min-w-0">
                 <span className="block text-sm font-bold text-[#0F172A] truncate">
-                  PredictRX <span className="text-[#2563EB]">Retina</span>
+                  RetinaRisk <span className="text-[#2563EB]">AI</span>
                 </span>
                 <span className="block text-[11px] text-[#64748B] truncate">
                   Clinical Screening UI

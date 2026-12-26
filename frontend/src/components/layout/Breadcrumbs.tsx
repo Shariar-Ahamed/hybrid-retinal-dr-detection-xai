@@ -33,7 +33,7 @@ export function Breadcrumbs() {
         href="/dashboard"
         className="text-[#64748B] hover:text-[#2563EB] font-medium hidden sm:inline shrink-0"
       >
-        PredictRX
+        RetinaRisk AI
       </Link>
       {segments.map((seg, idx) => {
         const label = SEGMENT_LABELS[seg] ?? seg;

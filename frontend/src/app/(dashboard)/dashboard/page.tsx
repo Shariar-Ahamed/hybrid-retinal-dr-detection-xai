@@ -325,7 +325,7 @@ function DashboardContent() {
               </span>
             </div>
             <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[#0F172A]">
-              PredictRX Retina Workspace
+              RetinaRisk AI Workspace
               {auth?.user ? ` — ${auth.user.full_name}` : ""}
             </h1>
             {auth?.user?.roles && auth.user.roles.length > 0 && (

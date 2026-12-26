@@ -93,7 +93,7 @@ export function ClinicalReviewAndTrust({
                 Strict safety boundaries from input validation to output review
               </h2>
               <p className="mt-3 text-base text-[#64748B] leading-relaxed">
-                PredictRX Retina is developed as an AI-assisted screening and
+                RetinaRisk AI is developed as an AI-assisted screening and
                 triage decision-support prototype. It enforces explicit quality
                 and checkpoint readiness gates rather than failing silently.
               </p>
@@ -143,7 +143,7 @@ export function ClinicalReviewAndTrust({
                   Decision-Support Prototype — Not a Diagnostic Device
                 </h3>
                 <p className="mt-3 text-sm text-[#475569] leading-relaxed">
-                  PredictRX Retina is not a certified medical device and does not
+                  RetinaRisk AI is not a certified medical device and does not
                   provide a definitive medical diagnosis. All severity grades,
                   attention visualizations, guideline excerpts, and systemic
                   risk indicators must be independently verified by a qualified
@@ -166,7 +166,7 @@ export function ClinicalReviewAndTrust({
         <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
           <div className="rounded-3xl bg-[#0F172A] px-6 py-10 sm:px-12 sm:py-14 text-center text-white shadow-lg">
             <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold border mb-4 bg-[#1E293B] text-[#BFDBFE] border-[#334155]">
-              PredictRX Retina Workspace
+              RetinaRisk AI Workspace
             </span>
             <h2 className="text-2xl sm:text-3xl font-bold tracking-tight">
               Ready to explore the clinical screening workflow?
@@ -203,10 +203,10 @@ export function ClinicalReviewAndTrust({
                 </span>
                 <div>
                   <span className="block text-base font-bold text-[#0F172A]">
-                    PredictRX Retina
+                    RetinaRisk AI
                   </span>
                   <span className="block text-xs text-[#64748B]">
-                    RetinaCare AI • HealthSphere AI Prototype
+                    Clinical Screening • Decision-Support Prototype
                   </span>
                 </div>
               </div>
@@ -250,7 +250,7 @@ export function ClinicalReviewAndTrust({
 
           <div className="pt-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs text-[#64748B]">
             <p>
-              © 2026 PredictRX Retina. Research and clinical decision-support
+              © 2026 RetinaRisk AI. Research and clinical decision-support
               prototype — not for standalone clinical diagnosis.
             </p>
             <span className="font-mono text-[11px] px-2.5 py-1 rounded-md bg-white border border-[#E2E8F0] text-[#475569]">

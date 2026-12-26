@@ -180,7 +180,7 @@ export function ExplainabilityShowcase() {
           <SectionHeader
             eyebrow="Clinical Guideline RAG"
             title="Citation-grounded ophthalmology & medication insights"
-            description="Explore how PredictRX Retina surfaces structured guideline excerpts from ICDR, ETDRS, ADA, and PredictRx pharmacovigilance references alongside safety disclaimers."
+            description="Explore how RetinaRisk AI surfaces structured guideline excerpts from ICDR, ETDRS, ADA, and PredictRx pharmacovigilance references alongside safety disclaimers."
           />
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">

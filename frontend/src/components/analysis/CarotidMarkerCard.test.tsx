@@ -28,7 +28,7 @@ afterEach(() => {
 });
 
 describe("CarotidMarkerCard", () => {
-  it("shows the score with the age and sex comparison", async () => {
+  it("shows the score and clinical disclaimer without the held-out summary stats line", async () => {
     mockApi(
       {
         score: 0.72,
@@ -53,7 +53,8 @@ describe("CarotidMarkerCard", () => {
     render(<CarotidMarkerCard imageUrl={PHOTO} fileName="eye.png" />);
     expect(await screen.findByText("Above cut-off")).toBeInTheDocument();
     expect(screen.getByText("0.72")).toBeInTheDocument();
-    expect(screen.getByText(/Age and sex alone: AUC 0\.83/)).toBeInTheDocument();
+    expect(screen.getByText("Experimental research output.")).toBeInTheDocument();
+    expect(screen.queryByText(/Age and sex alone/)).not.toBeInTheDocument();
   });
 
   it("shows an error without breaking the page when the model is missing", async () => {

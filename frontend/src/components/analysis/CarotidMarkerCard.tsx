@@ -78,7 +78,6 @@ export function CarotidMarkerCard({
   }, [imageUrl, fileName]);
 
   if (!imageUrl) return null;
-  const tests = result?.test_results;
 
   return (
     <Card padding="md">
@@ -96,7 +95,7 @@ export function CarotidMarkerCard({
         <p role="alert" className="text-sm text-[#991B1B]">
           {error}
         </p>
-      ) : !result || !tests ? (
+      ) : !result ? (
         <p className="flex items-center gap-2 text-sm text-[#475569]">
           <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
           Estimating the carotid marker from this photo...
@@ -123,14 +122,6 @@ export function CarotidMarkerCard({
               {result.above_cutoff
                 ? "Pattern similar to patients with a thickened carotid artery wall. Suggest a blood pressure and lipid check with a doctor."
                 : "Pattern less similar to patients with a thickened carotid artery wall. This does not rule out cardiovascular risk."}
-            </p>
-            <p className="text-xs text-[#475569]">
-              Tested on {tests.patients} held-out patients, both eyes combined:
-              photo-only AUC {tests.image_auc.toFixed(2)} (95% CI{" "}
-              {tests.image_auc_low.toFixed(2)}–{tests.image_auc_high.toFixed(2)}
-              ), sensitivity {Math.round(tests.sensitivity * 100)}%, specificity{" "}
-              {Math.round(tests.specificity * 100)}%. Age and sex alone: AUC{" "}
-              {tests.age_sex_auc.toFixed(2)}.
             </p>
             <p className="text-xs text-[#475569]">{result.disclaimer}</p>
           </div>

@@ -24,12 +24,12 @@ export function HeroSection({ onStartAnalysis }: HeroSectionProps) {
               Clinical Decision-Support Research Prototype
             </Badge>
 
-            <h1 className="text-3xl sm:text-4xl lg:text-[2.5rem] font-extrabold tracking-tight text-[#0F172A] leading-[1.14]">
+            <h1 className="text-3xl sm:text-4xl lg:text-[2.6rem] font-extrabold tracking-tight text-[#0F172A] leading-[1.14]">
               RetinaRisk AI -{" "}
               <span className="text-[#2563EB]">
-                Explainable Diabetic Retinopathy and CardioVascular Risk
+                Diabetic Retinopathy and CardioVascular Risk
               </span>{" "}
-              Screening &amp; Triage
+              Screening &amp; Triage.
             </h1>
 
             <p className="mt-5 text-base sm:text-lg text-[#475569] leading-relaxed max-w-xl">
